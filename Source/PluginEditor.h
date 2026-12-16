@@ -24,6 +24,11 @@ private:
     juce::Slider mixSlider;
     juce::Slider outputSlider;
 
+    juce::ComboBox instrumentBox;
+    juce::ComboBox presetBox;
+    juce::Label instrumentLabel;
+    juce::Label presetLabel;
+
     juce::Label driveLabel;
     juce::Label toneLabel;
     juce::Label mixLabel;
@@ -41,6 +46,8 @@ private:
         juce::Slider& slider,
         juce::Label& label,
         const juce::String& name);
+    void refreshPresetList();
+    void applySelectedPreset();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(
         AnalogTapeAudioProcessorEditor)
