@@ -116,8 +116,6 @@ AnalogTapeAudioProcessorEditor::AnalogTapeAudioProcessorEditor(
     toneAttachment = std::make_unique<Attachment>(audioProcessor.parameters, "TONE", toneSlider);
     mixAttachment = std::make_unique<Attachment>(audioProcessor.parameters, "MIX", mixSlider);
     outputAttachment = std::make_unique<Attachment>(audioProcessor.parameters, "OUTPUT", outputSlider);
-
-    applySelectedPreset();
 }
 
 void AnalogTapeAudioProcessorEditor::setupSlider(
