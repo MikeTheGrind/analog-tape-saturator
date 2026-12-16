@@ -28,6 +28,13 @@ AnalogTapeAudioProcessor::createParameterLayout()
         juce::ParameterID{"OUTPUT", 1}, "Output",
         juce::NormalisableRange<float>(-24.0f, 12.0f), 0.0f));
 
+    layout.add(std::make_unique<juce::AudioParameterChoice>(
+        juce::ParameterID{"INSTRUMENT", 1}, "Instrument",
+        juce::StringArray{"Guitar", "Bass", "Drums", "Vocal"}, 0));
+    layout.add(std::make_unique<juce::AudioParameterChoice>(
+        juce::ParameterID{"PRESET", 1}, "Preset",
+        juce::StringArray{"Preset 1", "Preset 2", "Preset 3", "Preset 4"}, 0));
+
     return layout;
 }
 
