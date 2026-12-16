@@ -1,0 +1,62 @@
+
+name: Build Analog Tape Saturator
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-14
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Check build environment
+        run: |
+          xcodebuild -version
+          cmake --version
+
+      - name: Configure project
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=arm64
+
+      - name: Build AU and VST3
+        run: |
+          cmake --build build \
+            --config Release \
+            --parallel 3
+
+      - name: Collect plugins
+        shell: bash
+        run: |
+          mkdir -p dist
+
+          find build -type d \
+            \( -name "*.component" -o -name "*.vst3" \) \
+            -prune -print0 |
+          while IFS= read -r -d '' plugin; do
+            cp -R "$plugin" dist/
+          done
+
+          if [ -z "$(find dist -mindepth 1 -maxdepth 1 -print -quit)" ]; then
+            echo "No plugins were generated!"
+            exit 1
+          fi
+
+          cd dist
+          zip -r ../AnalogTape-macOS.zip .
+
+      - name: Upload finished plugins
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnalogTape-macOS
+          path: AnalogTape-macOS.zip
+          retention-days: 30
