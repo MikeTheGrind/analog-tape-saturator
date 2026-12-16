@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include <JuceHeader.h>
@@ -19,21 +18,15 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
 
-    const juce::String getName() const override
-    {
-        return "Analog Tape";
-    }
-
+    const juce::String getName() const override { return "Analog Tape"; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-
     double getTailLengthSeconds() const override { return 0.0; }
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram(int) override {}
-
     const juce::String getProgramName(int) override { return {}; }
     void changeProgramName(int, const juce::String&) override {}
 
@@ -46,10 +39,16 @@ public:
     createParameterLayout();
 
 private:
-    double currentSampleRate = 44100.0;
-    float tapeMemory[2] = { 0.0f, 0.0f };
+    std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
+    juce::AudioBuffer<float> dryBuffer;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(
-        AnalogTapeAudioProcessor
-    )
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> driveSmoothed;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> toneSmoothed;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> mixSmoothed;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> outputSmoothed;
+
+    double currentSampleRate = 44100.0;
+    float toneMemory[2] = { 0.0f, 0.0f };
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AnalogTapeAudioProcessor)
 };
