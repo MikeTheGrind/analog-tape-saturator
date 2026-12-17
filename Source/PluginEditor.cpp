@@ -2,12 +2,12 @@
 
 namespace
 {
-    const juce::Colour background { 0xff141719 };
-    const juce::Colour panel      { 0xff202427 };
-    const juce::Colour panelEdge  { 0xff343b3e };
-    const juce::Colour accent     { 0xffd5a45e };
-    const juce::Colour primary    { 0xfff0eee8 };
-    const juce::Colour secondary  { 0xff969da1 };
+    const juce::Colour background { 0xff111518 };
+    const juce::Colour panel      { 0xff1b2226 };
+    const juce::Colour panelEdge  { 0xff303b40 };
+    const juce::Colour accent     { 0xffe0ad62 };
+    const juce::Colour primary    { 0xfff1f3f2 };
+    const juce::Colour secondary  { 0xff9aa7ad };
 
     struct TapePreset
     {
@@ -18,40 +18,80 @@ namespace
         float output;
     };
 
-    const TapePreset presets[4][4] =
+    // 8 presets per category. Values are Drive, Tone, Mix (%) and Output (dB).
+    const TapePreset presets[6][8] =
     {
-        {
-            { "Vintage Clean",       12.0f, 78.0f, 32.0f,  0.0f },
-            { "Edge of Breakup",     34.0f, 72.0f, 48.0f, -1.0f },
-            { "Classic Rock",        58.0f, 62.0f, 65.0f, -2.0f },
-            { "Modern High Gain",    82.0f, 55.0f, 72.0f, -3.0f }
+        { // Guitar
+            { "Modern Sparkle",       18, 88, 30,  0 },
+            { "Neon Edge",            36, 76, 46, -1 },
+            { "Wide Indie",           42, 84, 38, -1 },
+            { "Arena Stack",          64, 68, 58, -2 },
+            { "Modern High Gain",     82, 61, 68, -3 },
+            { "Glass Clean",          12, 96, 24,  0 },
+            { "Velvet Lead",          52, 72, 54, -2 },
+            { "Future Fuzz",          91, 48, 76, -4 }
         },
-        {
-            { "Round Vintage",       28.0f, 48.0f, 55.0f, -1.0f },
-            { "Tight Pick",           42.0f, 78.0f, 42.0f, -1.0f },
-            { "Modern Sub",           18.0f, 35.0f, 30.0f,  0.0f },
-            { "Driven Bass",          68.0f, 58.0f, 68.0f, -3.0f }
+        { // Bass
+            { "Modern Round",         22, 44, 42,  0 },
+            { "Sub Focus",            16, 32, 28,  0 },
+            { "Hi-Fi Fingerstyle",    28, 76, 34, -1 },
+            { "Aggressive Pick",      58, 82, 56, -2 },
+            { "Synth Bass Glue",      46, 52, 62, -2 },
+            { "Parallel Grind",       78, 64, 70, -3 },
+            { "Deep Foundation",      12, 38, 24,  0 },
+            { "Modern Bass Bus",      36, 68, 48, -1 }
         },
-        {
-            { "Bus Glue",             24.0f, 72.0f, 35.0f, -1.0f },
-            { "Punch",                38.0f, 82.0f, 48.0f, -2.0f },
-            { "Tape Crush",           88.0f, 58.0f, 82.0f, -4.0f },
-            { "Room Warmth",          32.0f, 42.0f, 58.0f, -2.0f }
+        { // Drums
+            { "Transient Pop",        26, 86, 34, -1 },
+            { "Modern Drum Bus",      34, 76, 42, -1 },
+            { "Punch Architect",      48, 82, 50, -2 },
+            { "Parallel Smash",       88, 62, 78, -4 },
+            { "Cymbal Silk",          16, 96, 26,  0 },
+            { "Kick Weight",          42, 42, 46, -2 },
+            { "Snare Forward",        56, 74, 58, -2 },
+            { "Electronic Crush",     94, 56, 84, -5 }
         },
-        {
-            { "Warm Presence",        22.0f, 82.0f, 38.0f, -1.0f },
-            { "Smooth Lead",          36.0f, 68.0f, 48.0f, -1.0f },
-            { "Air & Tape",           18.0f, 96.0f, 32.0f,  0.0f },
-            { "Lo-Fi Texture",        72.0f, 38.0f, 62.0f, -3.0f }
+        { // Vocal
+            { "Modern Intimate",      16, 82, 28,  0 },
+            { "Pop Gloss",            24, 96, 34, -1 },
+            { "Presence Lift",        32, 88, 38, -1 },
+            { "Silky Lead",           28, 72, 42, -1 },
+            { "Wide Vocal Bus",       38, 78, 48, -2 },
+            { "Vintage Air",          20, 92, 32,  0 },
+            { "Lo-Fi Character",      74, 42, 64, -3 },
+            { "Modern Thickener",     48, 66, 56, -2 }
+        },
+        { // Mix
+            { "Mix Bus Polish",       18, 82, 22,  0 },
+            { "2-Bus Glue",           28, 74, 30, -1 },
+            { "Console Density",      36, 68, 38, -1 },
+            { "Drum & Bass Cohesion", 42, 76, 34, -2 },
+            { "Harmonic Lift",        24, 94, 26,  0 },
+            { "Parallel Energy",      62, 72, 52, -2 },
+            { "Dense Modern Mix",     48, 62, 44, -2 },
+            { "Tape Motion",          32, 54, 36, -1 }
+        },
+        { // Mastering
+            { "Mastering Silk",       10, 88, 12,  0 },
+            { "Open & Polished",      12, 96, 16,  0 },
+            { "Low-End Authority",    18, 42, 14,  0 },
+            { "Gentle Glue",          20, 76, 18,  0 },
+            { "Harmonic Finish",      26, 84, 20, -1 },
+            { "Streaming Ready",      16, 80, 14,  0 },
+            { "Modern Density",       34, 68, 24, -1 },
+            { "Subtle Tape Color",    14, 58, 12,  0 }
         }
     };
+
+    const char* const instrumentNames[6] =
+        { "Guitar", "Bass", "Drums", "Vocal", "Mix", "Mastering" };
 }
 
 AnalogTapeAudioProcessorEditor::AnalogTapeAudioProcessorEditor(
     AnalogTapeAudioProcessor& processor)
     : AudioProcessorEditor(&processor), audioProcessor(processor)
 {
-    setSize(660, 470);
+    setSize(760, 560);
 
     setupSlider(driveSlider, driveLabel, "DRIVE");
     setupSlider(toneSlider, toneLabel, "TONE");
@@ -63,8 +103,8 @@ AnalogTapeAudioProcessorEditor::AnalogTapeAudioProcessorEditor(
     addAndMakeVisible(instrumentLabel);
     addAndMakeVisible(presetLabel);
 
-    instrumentLabel.setText("INSTRUMENT", juce::dontSendNotification);
-    presetLabel.setText("TAPE CHARACTER", juce::dontSendNotification);
+    instrumentLabel.setText("PROCESSING", juce::dontSendNotification);
+    presetLabel.setText("PRESET", juce::dontSendNotification);
     for (auto* label : { &instrumentLabel, &presetLabel })
     {
         label->setJustificationType(juce::Justification::centredLeft);
@@ -72,18 +112,20 @@ AnalogTapeAudioProcessorEditor::AnalogTapeAudioProcessorEditor(
         label->setFont(juce::Font(10.0f, juce::Font::bold));
     }
 
-    instrumentBox.addItemList({ "Guitar", "Bass", "Drums", "Vocal" }, 1);
+    instrumentBox.addItemList(
+        { "Guitar", "Bass", "Drums", "Vocal", "Mix", "Mastering" }, 1);
+
     for (auto* box : { &instrumentBox, &presetBox })
     {
-        box->setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff171b1d));
+        box->setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff141a1d));
         box->setColour(juce::ComboBox::textColourId, primary);
         box->setColour(juce::ComboBox::outlineColourId, panelEdge);
         box->setColour(juce::ComboBox::arrowColourId, accent);
     }
 
-    const int instrumentIndex = juce::jlimit(0, 3,
+    const int instrumentIndex = juce::jlimit(0, 5,
         juce::roundToInt(audioProcessor.parameters.getRawParameterValue("INSTRUMENT")->load()));
-    const int presetIndex = juce::jlimit(0, 3,
+    const int presetIndex = juce::jlimit(0, 7,
         juce::roundToInt(audioProcessor.parameters.getRawParameterValue("PRESET")->load()));
 
     instrumentBox.setSelectedId(instrumentIndex + 1, juce::dontSendNotification);
@@ -124,45 +166,41 @@ void AnalogTapeAudioProcessorEditor::setupSlider(
     addAndMakeVisible(slider);
     addAndMakeVisible(label);
 
-    slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-    slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 82, 24);
-    slider.setColour(juce::Slider::rotarySliderFillColourId, accent);
-    slider.setColour(juce::Slider::rotarySliderOutlineColourId, juce::Colour(0xff454d50));
+    slider.setSliderStyle(juce::Slider::LinearHorizontal);
+    slider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 58, 26);
+    slider.setNumDecimalPlacesToDisplay(0);
+    slider.setColour(juce::Slider::trackColourId, juce::Colour(0xff46545a));
+    slider.setColour(juce::Slider::backgroundColourId, juce::Colour(0xff303b40));
     slider.setColour(juce::Slider::thumbColourId, accent);
     slider.setColour(juce::Slider::textBoxTextColourId, primary);
-    slider.setColour(juce::Slider::textBoxBackgroundColourId, panel);
-    slider.setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+    slider.setColour(juce::Slider::textBoxBackgroundColourId, juce::Colour(0xff141a1d));
+    slider.setColour(juce::Slider::textBoxOutlineColourId, panelEdge);
+    if (name == "OUTPUT")
+        slider.setTextValueSuffix(" dB");
 
     label.setText(name, juce::dontSendNotification);
-    label.setJustificationType(juce::Justification::centred);
+    label.setJustificationType(juce::Justification::centredLeft);
     label.setColour(juce::Label::textColourId, secondary);
-    label.setFont(juce::Font(12.0f, juce::Font::bold));
+    label.setFont(juce::Font(11.0f, juce::Font::bold));
 }
 
 void AnalogTapeAudioProcessorEditor::refreshPresetList()
 {
-    static const char* names[4][4] =
-    {
-        { "Vintage Clean", "Edge of Breakup", "Classic Rock", "Modern High Gain" },
-        { "Round Vintage", "Tight Pick", "Modern Sub", "Driven Bass" },
-        { "Bus Glue", "Punch", "Tape Crush", "Room Warmth" },
-        { "Warm Presence", "Smooth Lead", "Air & Tape", "Lo-Fi Texture" }
-    };
-
-    const int instrument = juce::jlimit(0, 3, instrumentBox.getSelectedId() - 1);
-    const int selectedPreset = juce::jlimit(1, 4, presetBox.getSelectedId() == 0 ? 1 : presetBox.getSelectedId());
+    const int instrument = juce::jlimit(0, 5, instrumentBox.getSelectedId() - 1);
+    const int selectedPreset = juce::jlimit(1, 8,
+        presetBox.getSelectedId() == 0 ? 1 : presetBox.getSelectedId());
 
     presetBox.clear(juce::dontSendNotification);
-    for (int i = 0; i < 4; ++i)
-        presetBox.addItem(names[instrument][i], i + 1);
+    for (int i = 0; i < 8; ++i)
+        presetBox.addItem(presets[instrument][i].name, i + 1);
 
     presetBox.setSelectedId(selectedPreset, juce::dontSendNotification);
 }
 
 void AnalogTapeAudioProcessorEditor::applySelectedPreset()
 {
-    const int instrument = juce::jlimit(0, 3, instrumentBox.getSelectedId() - 1);
-    const int preset = juce::jlimit(0, 3, presetBox.getSelectedId() - 1);
+    const int instrument = juce::jlimit(0, 5, instrumentBox.getSelectedId() - 1);
+    const int preset = juce::jlimit(0, 7, presetBox.getSelectedId() - 1);
     const auto& p = presets[instrument][preset];
 
     const auto setParameter = [this](const char* id, float value)
@@ -188,32 +226,32 @@ void AnalogTapeAudioProcessorEditor::paint(juce::Graphics& g)
     g.fillRoundedRectangle(bounds.reduced(11.5f), 14.0f);
 
     g.setColour(primary);
-    g.setFont(juce::Font(26.0f, juce::Font::bold));
-    g.drawText("ANALOG TAPE", 34, 24, 330, 34, juce::Justification::centredLeft);
+    g.setFont(juce::Font(27.0f, juce::Font::bold));
+    g.drawText("ANALOG TAPE", 34, 22, 340, 36, juce::Justification::centredLeft);
 
     g.setColour(accent);
     g.setFont(juce::Font(10.5f, juce::Font::bold));
-    g.drawText("MIKETHEGRIND AUDIO  /  ANALOG SERIES", 36, 61, 360, 18,
+    g.drawText("MIKETHEGRIND AUDIO  /  ANALOG SERIES", 36, 61, 390, 18,
                juce::Justification::centredLeft);
 
     g.setColour(secondary);
     g.setFont(juce::Font(10.0f));
-    g.drawText("STEREO  /  V1.1", getWidth() - 160, 34, 118, 20,
+    g.drawText("STEREO  /  V2.0", getWidth() - 170, 34, 128, 20,
                juce::Justification::centredRight);
 
     g.setColour(panelEdge);
     g.drawLine(34.0f, 94.0f, getWidth() - 34.0f, 94.0f, 1.0f);
 
-    auto selectorBay = juce::Rectangle<float>(26.0f, 108.0f, getWidth() - 52.0f, 66.0f);
-    g.setColour(juce::Colour(0xff1b1f21));
+    auto selectorBay = juce::Rectangle<float>(26.0f, 108.0f, getWidth() - 52.0f, 76.0f);
+    g.setColour(juce::Colour(0xff171e21));
     g.fillRoundedRectangle(selectorBay, 9.0f);
-    g.setColour(juce::Colour(0xff2e3538));
+    g.setColour(panelEdge);
     g.drawRoundedRectangle(selectorBay, 9.0f, 1.0f);
 
-    auto controlBay = juce::Rectangle<float>(26.0f, 184.0f, getWidth() - 52.0f, 226.0f);
-    g.setColour(juce::Colour(0xff1b1f21));
+    auto controlBay = juce::Rectangle<float>(26.0f, 196.0f, getWidth() - 52.0f, 292.0f);
+    g.setColour(juce::Colour(0xff171e21));
     g.fillRoundedRectangle(controlBay, 10.0f);
-    g.setColour(juce::Colour(0xff2e3538));
+    g.setColour(panelEdge);
     g.drawRoundedRectangle(controlBay, 10.0f, 1.0f);
 
     g.setColour(secondary);
@@ -225,22 +263,28 @@ void AnalogTapeAudioProcessorEditor::paint(juce::Graphics& g)
 
 void AnalogTapeAudioProcessorEditor::resized()
 {
-    instrumentLabel.setBounds(44, 115, 150, 16);
-    instrumentBox.setBounds(44, 134, 220, 30);
-    presetLabel.setBounds(292, 115, 180, 16);
-    presetBox.setBounds(292, 134, 324, 30);
+    instrumentLabel.setBounds(44, 116, 210, 16);
+    instrumentBox.setBounds(44, 137, 250, 30);
+    presetLabel.setBounds(326, 116, 180, 16);
+    presetBox.setBounds(326, 137, 390, 30);
 
-    const int margin = 30;
-    const int gap = 12;
-    const int controlWidth = (getWidth() - margin * 2 - gap * 3) / 4;
+    const int left = 48;
+    const int top = 220;
+    const int columnWidth = 306;
+    const int rowHeight = 112;
+    const int columnGap = 44;
 
     juce::Slider* sliders[] = { &driveSlider, &toneSlider, &mixSlider, &outputSlider };
     juce::Label* labels[] = { &driveLabel, &toneLabel, &mixLabel, &outputLabel };
 
     for (int i = 0; i < 4; ++i)
     {
-        const int x = margin + i * (controlWidth + gap);
-        labels[i]->setBounds(x, 202, controlWidth, 22);
-        sliders[i]->setBounds(x, 228, controlWidth, 164);
+        const int column = i % 2;
+        const int row = i / 2;
+        const int x = left + column * (columnWidth + columnGap);
+        const int y = top + row * rowHeight;
+
+        labels[i]->setBounds(x, y, columnWidth, 20);
+        sliders[i]->setBounds(x, y + 28, columnWidth, 38);
     }
 }
