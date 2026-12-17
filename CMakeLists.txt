@@ -15,7 +15,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(JUCE)
 
 juce_add_plugin(AnalogTape
-    COMPANY_NAME "MikeTheGrind"
+    COMPANY_NAME "MikeTheGrind Audio"
     BUNDLE_ID "com.mikethegrind.analogtape"
     PLUGIN_MANUFACTURER_CODE MGrd
     PLUGIN_CODE Atp1
