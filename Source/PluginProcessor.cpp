@@ -17,23 +17,26 @@ AnalogTapeAudioProcessor::createParameterLayout()
 
     layout.add(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{"DRIVE", 1}, "Drive",
-        juce::NormalisableRange<float>(0.0f, 100.0f), 30.0f));
+        juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 30.0f));
     layout.add(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{"TONE", 1}, "Tone",
-        juce::NormalisableRange<float>(0.0f, 100.0f), 70.0f));
+        juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 70.0f));
     layout.add(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{"MIX", 1}, "Mix",
-        juce::NormalisableRange<float>(0.0f, 100.0f), 100.0f));
+        juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 100.0f));
     layout.add(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{"OUTPUT", 1}, "Output",
-        juce::NormalisableRange<float>(-24.0f, 12.0f), 0.0f));
+        juce::NormalisableRange<float>(-24.0f, 12.0f, 1.0f), 0.0f));
 
     layout.add(std::make_unique<juce::AudioParameterChoice>(
-        juce::ParameterID{"INSTRUMENT", 1}, "Instrument",
-        juce::StringArray{"Guitar", "Bass", "Drums", "Vocal"}, 0));
+        juce::ParameterID{"INSTRUMENT", 1}, "Processing",
+        juce::StringArray{"Guitar", "Bass", "Drums", "Vocal", "Mix", "Mastering"}, 0));
     layout.add(std::make_unique<juce::AudioParameterChoice>(
         juce::ParameterID{"PRESET", 1}, "Preset",
-        juce::StringArray{"Preset 1", "Preset 2", "Preset 3", "Preset 4"}, 0));
+        juce::StringArray{
+            "Preset 1", "Preset 2", "Preset 3", "Preset 4",
+            "Preset 5", "Preset 6", "Preset 7", "Preset 8"
+        }, 0));
 
     return layout;
 }
