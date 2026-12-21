@@ -119,15 +119,17 @@ void AnalogTapeAudioProcessor::processBlock(
 
     oversampling->processSamplesDown(inputBlock);
 
-    for (int ch = 0; ch < channels; ++ch)
+    // Advance shared gain and mix smoothing once per sample, then apply
+    // identical values to every channel to preserve stereo image.
+    for (int i = 0; i < samples; ++i)
     {
-        float* wet = buffer.getWritePointer(ch);
-        const float* dry = dryBuffer.getReadPointer(ch);
+        const float mix = mixSmoothed.getNextValue();
+        const float output = outputSmoothed.getNextValue();
 
-        for (int i = 0; i < samples; ++i)
+        for (int ch = 0; ch < channels; ++ch)
         {
-            const float mix = mixSmoothed.getNextValue();
-            const float output = outputSmoothed.getNextValue();
+            float* wet = buffer.getWritePointer(ch);
+            const float* dry = dryBuffer.getReadPointer(ch);
             wet[i] = (dry[i] + (wet[i] - dry[i]) * mix) * output;
         }
     }
