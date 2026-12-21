@@ -91,7 +91,7 @@ AnalogTapeAudioProcessorEditor::AnalogTapeAudioProcessorEditor(
     AnalogTapeAudioProcessor& processor)
     : AudioProcessorEditor(&processor), audioProcessor(processor)
 {
-    setSize(760, 820);
+    setSize(760, 1080);
 
     setupSlider(driveSlider, driveLabel, "DRIVE");
     setupSlider(toneSlider, toneLabel, "TONE");
@@ -100,8 +100,14 @@ AnalogTapeAudioProcessorEditor::AnalogTapeAudioProcessorEditor(
     setupSlider(tapeCharacterSlider, tapeCharacterLabel, "TAPE CHARACTER");
     setupSlider(wowSlider, wowLabel, "WOW");
     setupSlider(flutterSlider, flutterLabel, "FLUTTER");
+    setupSlider(biasSlider, biasLabel, "BIAS");
+    setupSlider(noiseLevelSlider, noiseLevelLabel, "NOISE LEVEL");
+    setupSlider(inputTrimSlider, inputTrimLabel, "INPUT TRIM");
+    setupSlider(transientSlider, transientLabel, "TRANSIENT");
+    inputTrimSlider.setTextValueSuffix(" dB");
     setupTapeSpeedSelector();
     setupMotionControls();
+    setupOutputControls();
 
     addAndMakeVisible(instrumentBox);
     addAndMakeVisible(presetBox);
@@ -169,6 +175,14 @@ AnalogTapeAudioProcessorEditor::AnalogTapeAudioProcessorEditor(
         audioProcessor.parameters, "WOW", wowSlider);
     flutterAttachment = std::make_unique<Attachment>(
         audioProcessor.parameters, "FLUTTER", flutterSlider);
+    biasAttachment = std::make_unique<Attachment>(
+        audioProcessor.parameters, "BIAS", biasSlider);
+    noiseLevelAttachment = std::make_unique<Attachment>(
+        audioProcessor.parameters, "NOISE_LEVEL", noiseLevelSlider);
+    inputTrimAttachment = std::make_unique<Attachment>(
+        audioProcessor.parameters, "INPUT_TRIM", inputTrimSlider);
+    transientAttachment = std::make_unique<Attachment>(
+        audioProcessor.parameters, "TRANSIENT", transientSlider);
 }
 
 void AnalogTapeAudioProcessorEditor::setupTapeSpeedSelector()
@@ -218,6 +232,65 @@ void AnalogTapeAudioProcessorEditor::setupMotionControls()
         if (auto* parameter = audioProcessor.parameters.getParameter("MOTION_MODE"))
             parameter->setValueNotifyingHost(parameter->convertTo0to1(
                 static_cast<float>(motionModeBox.getSelectedId() - 1)));
+    };
+}
+
+void AnalogTapeAudioProcessorEditor::setupOutputControls()
+{
+    const auto styleLabel = [this](juce::Label& label, const juce::String& text)
+    {
+        addAndMakeVisible(label);
+        label.setText(text, juce::dontSendNotification);
+        label.setJustificationType(juce::Justification::centredLeft);
+        label.setColour(juce::Label::textColourId, secondary);
+        label.setFont(juce::Font(10.0f, juce::Font::bold));
+    };
+    const auto styleBox = [](juce::ComboBox& box)
+    {
+        box.setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff141a1d));
+        box.setColour(juce::ComboBox::textColourId, primary);
+        box.setColour(juce::ComboBox::outlineColourId, panelEdge);
+        box.setColour(juce::ComboBox::arrowColourId, accent);
+    };
+
+    addAndMakeVisible(noiseModeBox);
+    addAndMakeVisible(autoGainBox);
+    addAndMakeVisible(qualityBox);
+    styleLabel(noiseModeLabel, "TAPE NOISE MODE");
+    styleLabel(autoGainLabel, "AUTO GAIN");
+    styleLabel(qualityLabel, "PROCESSING QUALITY");
+
+    noiseModeBox.addItemList({ "Off", "Constant", "Signal-linked" }, 1);
+    autoGainBox.addItemList({ "Off", "On" }, 1);
+    qualityBox.addItemList({ "4x", "8x" }, 1);
+    styleBox(noiseModeBox);
+    styleBox(autoGainBox);
+    styleBox(qualityBox);
+
+    noiseModeBox.setSelectedId(
+        juce::roundToInt(audioProcessor.parameters.getRawParameterValue("NOISE_MODE")->load()) + 1,
+        juce::dontSendNotification);
+    autoGainBox.setSelectedId(
+        juce::roundToInt(audioProcessor.parameters.getRawParameterValue("AUTO_GAIN")->load()) + 1,
+        juce::dontSendNotification);
+    qualityBox.setSelectedId(
+        juce::roundToInt(audioProcessor.parameters.getRawParameterValue("QUALITY")->load()) + 1,
+        juce::dontSendNotification);
+
+    noiseModeBox.onChange = [this]
+    {
+        if (auto* p = audioProcessor.parameters.getParameter("NOISE_MODE"))
+            p->setValueNotifyingHost(p->convertTo0to1(static_cast<float>(noiseModeBox.getSelectedId() - 1)));
+    };
+    autoGainBox.onChange = [this]
+    {
+        if (auto* p = audioProcessor.parameters.getParameter("AUTO_GAIN"))
+            p->setValueNotifyingHost(p->convertTo0to1(static_cast<float>(autoGainBox.getSelectedId() - 1)));
+    };
+    qualityBox.onChange = [this]
+    {
+        if (auto* p = audioProcessor.parameters.getParameter("QUALITY"))
+            p->setValueNotifyingHost(p->convertTo0to1(static_cast<float>(qualityBox.getSelectedId() - 1)));
     };
 }
 
@@ -309,7 +382,7 @@ void AnalogTapeAudioProcessorEditor::paint(juce::Graphics& g)
     g.setColour(panelEdge);
     g.drawRoundedRectangle(selectorBay, 9.0f, 1.0f);
 
-    auto controlBay = juce::Rectangle<float>(26.0f, 196.0f, getWidth() - 52.0f, 552.0f);
+    auto controlBay = juce::Rectangle<float>(26.0f, 196.0f, getWidth() - 52.0f, 812.0f);
     g.setColour(juce::Colour(0xff171e21));
     g.fillRoundedRectangle(controlBay, 10.0f);
     g.setColour(panelEdge);
@@ -364,7 +437,25 @@ void AnalogTapeAudioProcessorEditor::resized()
     flutterLabel.setBounds(speedX, motionControlsY, columnWidth, 20);
     flutterSlider.setBounds(speedX, motionControlsY + 28, columnWidth, 38);
 
-    const int motionModeY = top + 4 * rowHeight;
-    motionModeLabel.setBounds(left, motionModeY, columnWidth, 20);
-    motionModeBox.setBounds(left, motionModeY + 28, columnWidth, 34);
+    const int biasNoiseY = top + 4 * rowHeight;
+    biasLabel.setBounds(left, biasNoiseY, columnWidth, 20);
+    biasSlider.setBounds(left, biasNoiseY + 28, columnWidth, 38);
+    noiseLevelLabel.setBounds(speedX, biasNoiseY, columnWidth, 20);
+    noiseLevelSlider.setBounds(speedX, biasNoiseY + 28, columnWidth, 38);
+
+    const int outputControlY = top + 5 * rowHeight;
+    inputTrimLabel.setBounds(left, outputControlY, columnWidth, 20);
+    inputTrimSlider.setBounds(left, outputControlY + 28, columnWidth, 38);
+    transientLabel.setBounds(speedX, outputControlY, columnWidth, 20);
+    transientSlider.setBounds(speedX, outputControlY + 28, columnWidth, 38);
+
+    const int modeY = top + 6 * rowHeight;
+    motionModeLabel.setBounds(left, modeY, columnWidth, 18);
+    motionModeBox.setBounds(left, modeY + 24, 190, 32);
+    noiseModeLabel.setBounds(left + 210, modeY, 170, 18);
+    noiseModeBox.setBounds(left + 210, modeY + 24, 170, 32);
+    autoGainLabel.setBounds(left + 400, modeY, 120, 18);
+    autoGainBox.setBounds(left + 400, modeY + 24, 120, 32);
+    qualityLabel.setBounds(left + 540, modeY, 170, 18);
+    qualityBox.setBounds(left + 540, modeY + 24, 170, 32);
 }
