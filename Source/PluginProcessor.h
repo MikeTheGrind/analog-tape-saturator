@@ -50,5 +50,9 @@ private:
     double currentSampleRate = 44100.0;
     float toneMemory[2] = { 0.0f, 0.0f };
 
+    // Per-channel magnetic state gives the saturation stage signal history.
+    float magnetization[2] = { 0.0f, 0.0f };
+    float previousTapeInput[2] = { 0.0f, 0.0f };
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AnalogTapeAudioProcessor)
 };
