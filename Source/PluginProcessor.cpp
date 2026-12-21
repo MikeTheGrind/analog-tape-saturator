@@ -146,13 +146,10 @@ void AnalogTapeAudioProcessor::processBlock(
         // Record/playback head response: slower tape speeds have a lower
         // high-frequency limit and a slightly higher, broader low-end bump.
         const float speedScale = speedIndex == 0 ? 0.5f : (speedIndex == 2 ? 2.0f : 1.0f);
-        const float headLowCutoff = 34.0f * speedScale;
         const float bumpLowCutoff = 42.0f * speedScale;
         const float bumpHighCutoff = 125.0f * speedScale;
         const float headHighCutoff = speedIndex == 0 ? 10500.0f
             : (speedIndex == 2 ? 19500.0f : 15500.0f);
-        const float headLowCoefficient = 1.0f - std::exp(
-            -2.0f * juce::MathConstants<float>::pi * headLowCutoff / osRate);
         const float bumpLowCoefficient = 1.0f - std::exp(
             -2.0f * juce::MathConstants<float>::pi * bumpLowCutoff / osRate);
         const float bumpHighCoefficient = 1.0f - std::exp(
@@ -173,7 +170,6 @@ void AnalogTapeAudioProcessor::processBlock(
             float& toneState = toneMemory[ch];
             float& magneticState = magnetization[ch];
             float& previousInput = previousTapeInput[ch];
-            float& headLow = headLowMemory[ch];
             float& bumpLow = headBumpLowMemory[ch];
             float& bumpHigh = headBumpHighMemory[ch];
             float& headHigh = headHighMemory[ch];
@@ -198,7 +194,6 @@ void AnalogTapeAudioProcessor::processBlock(
 
             // Low-frequency head bump is a broad band-pass formed from two
             // low-pass states; its level follows Tape Character.
-            headLow += headLowCoefficient * (saturated - headLow);
             bumpLow += bumpLowCoefficient * (saturated - bumpLow);
             bumpHigh += bumpHighCoefficient * (saturated - bumpHigh);
             const float lowBumpBand = bumpHigh - bumpLow;
