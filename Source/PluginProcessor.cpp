@@ -52,8 +52,13 @@ void AnalogTapeAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBl
     oversampling->initProcessing(static_cast<size_t>(samplesPerBlock));
     oversampling->reset();
 
-    driveSmoothed.reset(sampleRate, 0.025);
-    toneSmoothed.reset(sampleRate, 0.025);
+    // Drive and Tone are advanced at the 4x oversampled rate.
+    // Configure their smoothing at that same rate to preserve the 25 ms time.
+    constexpr double oversamplingFactor = 4.0;
+    driveSmoothed.reset(sampleRate * oversamplingFactor, 0.025);
+    toneSmoothed.reset(sampleRate * oversamplingFactor, 0.025);
+
+    // Mix and Output are advanced after downsampling, at the host sample rate.
     mixSmoothed.reset(sampleRate, 0.025);
     outputSmoothed.reset(sampleRate, 0.025);
 
