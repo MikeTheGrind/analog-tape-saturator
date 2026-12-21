@@ -35,6 +35,12 @@ public:
 
     juce::AudioProcessorValueTreeState parameters;
 
+    // Lock-free peak and gain telemetry for the editor.
+    std::atomic<float> inputPeakMeter { 0.0f };
+    std::atomic<float> outputPeakMeter { 0.0f };
+    std::atomic<float> noisePeakMeter { 0.0f };
+    std::atomic<float> autoGainMeterDb { 0.0f };
+
     static juce::AudioProcessorValueTreeState::ParameterLayout
     createParameterLayout();
 
