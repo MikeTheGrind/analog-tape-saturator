@@ -39,7 +39,9 @@ public:
     createParameterLayout();
 
 private:
-    std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
+    std::unique_ptr<juce::dsp::Oversampling<float>> oversampling4x;
+    std::unique_ptr<juce::dsp::Oversampling<float>> oversampling8x;
+    int activeOversamplingFactor = 4;
     juce::AudioBuffer<float> dryBuffer;
 
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> driveSmoothed;
@@ -47,6 +49,11 @@ private:
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> tapeCharacterSmoothed;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> wowSmoothed;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> flutterSmoothed;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> biasSmoothed;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> noiseLevelSmoothed;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> inputTrimSmoothed;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> transientSmoothed;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> autoGainSmoothed;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> mixSmoothed;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> outputSmoothed;
 
@@ -64,6 +71,12 @@ private:
     int modulationWritePosition = 0;
     double wowPhase = 0.0;
     double flutterPhase = 0.0;
+
+    uint32_t noiseRandomState[2] = { 0x1234567u, 0x89abcdefu };
+    float noiseMemory[2] = { 0.0f, 0.0f };
+    float transientEnvelope[2] = { 0.0f, 0.0f };
+    float inputRmsState = 1.0e-6f;
+    float outputRmsState = 1.0e-6f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AnalogTapeAudioProcessor)
 };
