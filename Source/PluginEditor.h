@@ -26,8 +26,15 @@ private:
     juce::Slider tapeCharacterSlider;
     juce::Slider wowSlider;
     juce::Slider flutterSlider;
+    juce::Slider biasSlider;
+    juce::Slider noiseLevelSlider;
+    juce::Slider inputTrimSlider;
+    juce::Slider transientSlider;
     juce::ComboBox tapeSpeedBox;
     juce::ComboBox motionModeBox;
+    juce::ComboBox noiseModeBox;
+    juce::ComboBox autoGainBox;
+    juce::ComboBox qualityBox;
 
     juce::ComboBox instrumentBox;
     juce::ComboBox presetBox;
@@ -43,6 +50,13 @@ private:
     juce::Label wowLabel;
     juce::Label flutterLabel;
     juce::Label motionModeLabel;
+    juce::Label biasLabel;
+    juce::Label noiseLevelLabel;
+    juce::Label inputTrimLabel;
+    juce::Label transientLabel;
+    juce::Label noiseModeLabel;
+    juce::Label autoGainLabel;
+    juce::Label qualityLabel;
 
     using Attachment =
         juce::AudioProcessorValueTreeState::SliderAttachment;
@@ -54,6 +68,10 @@ private:
     std::unique_ptr<Attachment> tapeCharacterAttachment;
     std::unique_ptr<Attachment> wowAttachment;
     std::unique_ptr<Attachment> flutterAttachment;
+    std::unique_ptr<Attachment> biasAttachment;
+    std::unique_ptr<Attachment> noiseLevelAttachment;
+    std::unique_ptr<Attachment> inputTrimAttachment;
+    std::unique_ptr<Attachment> transientAttachment;
 
     void setupSlider(
         juce::Slider& slider,
@@ -62,6 +80,7 @@ private:
     void refreshPresetList();
     void setupTapeSpeedSelector();
     void setupMotionControls();
+    void setupOutputControls();
     void applySelectedPreset();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(
