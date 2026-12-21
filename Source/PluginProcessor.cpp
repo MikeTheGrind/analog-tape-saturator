@@ -99,8 +99,10 @@ void AnalogTapeAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBl
     driveSmoothed.reset(sampleRate * oversamplingFactor, 0.025);
     toneSmoothed.reset(sampleRate * oversamplingFactor, 0.025);
     tapeCharacterSmoothed.reset(sampleRate * oversamplingFactor, 0.025);
-    wowSmoothed.reset(sampleRate * 8.0, 0.05);
-    flutterSmoothed.reset(sampleRate * 8.0, 0.05);
+    wowSmoothed.reset(sampleRate * oversamplingFactor, 0.05);
+    flutterSmoothed.reset(sampleRate * oversamplingFactor, 0.05);
+    biasSmoothed.reset(sampleRate * oversamplingFactor, 0.025);
+    noiseLevelSmoothed.reset(sampleRate * oversamplingFactor, 0.05);
     biasSmoothed.reset(sampleRate * 8.0, 0.025);
     noiseLevelSmoothed.reset(sampleRate * 8.0, 0.05);
     inputTrimSmoothed.reset(sampleRate, 0.025);
@@ -173,9 +175,32 @@ void AnalogTapeAudioProcessor::processBlock(
     {
         activeOversampling->reset();
         activeOversamplingFactor = requestedFactor;
+
+        const double processingRate = currentSampleRate * activeOversamplingFactor;
+        driveSmoothed.reset(processingRate, 0.025);
+        toneSmoothed.reset(processingRate, 0.025);
+        tapeCharacterSmoothed.reset(processingRate, 0.025);
+        wowSmoothed.reset(processingRate, 0.05);
+        flutterSmoothed.reset(processingRate, 0.05);
+        biasSmoothed.reset(processingRate, 0.025);
+        noiseLevelSmoothed.reset(processingRate, 0.05);
+
+        driveSmoothed.setCurrentAndTargetValue(parameters.getRawParameterValue("DRIVE")->load());
+        toneSmoothed.setCurrentAndTargetValue(parameters.getRawParameterValue("TONE")->load());
+        tapeCharacterSmoothed.setCurrentAndTargetValue(parameters.getRawParameterValue("TAPE_CHARACTER")->load());
+        wowSmoothed.setCurrentAndTargetValue(parameters.getRawParameterValue("WOW")->load());
+        flutterSmoothed.setCurrentAndTargetValue(parameters.getRawParameterValue("FLUTTER")->load());
+        biasSmoothed.setCurrentAndTargetValue(parameters.getRawParameterValue("BIAS")->load());
+        noiseLevelSmoothed.setCurrentAndTargetValue(parameters.getRawParameterValue("NOISE_LEVEL")->load());
     }
 
-    // Keep a dry copy for the parallel mix stage.
+    // Input trim precedes the dry split so both parallel paths share the same level.
+    for (int i = 0; i < samples; ++i)
+    {
+        const float inputGain = inputTrimSmoothed.getNextValue();
+        for (int ch = 0; ch < channels; ++ch)
+            buffer.getWritePointer(ch)[i] *= inputGain;
+    }
     for (int ch = 0; ch < channels; ++ch)
         dryBuffer.copyFrom(ch, 0, buffer, ch, 0, samples);
 
@@ -194,14 +219,6 @@ void AnalogTapeAudioProcessor::processBlock(
     mixSmoothed.setTargetValue(parameters.getRawParameterValue("MIX")->load() / 100.0f);
     outputSmoothed.setTargetValue(juce::Decibels::decibelsToGain(
         parameters.getRawParameterValue("OUTPUT")->load()));
-
-    // Input trim is applied before nonlinear processing for predictable drive staging.
-    for (int i = 0; i < samples; ++i)
-    {
-        const float inputGain = inputTrimSmoothed.getNextValue();
-        for (int ch = 0; ch < channels; ++ch)
-            buffer.getWritePointer(ch)[i] *= inputGain;
-    }
 
     juce::dsp::AudioBlock<float> inputBlock(buffer);
     auto oversampledBlock = activeOversampling->processSamplesUp(inputBlock);
