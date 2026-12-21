@@ -91,12 +91,14 @@ AnalogTapeAudioProcessorEditor::AnalogTapeAudioProcessorEditor(
     AnalogTapeAudioProcessor& processor)
     : AudioProcessorEditor(&processor), audioProcessor(processor)
 {
-    setSize(760, 560);
+    setSize(760, 700);
 
     setupSlider(driveSlider, driveLabel, "DRIVE");
     setupSlider(toneSlider, toneLabel, "TONE");
     setupSlider(mixSlider, mixLabel, "MIX");
     setupSlider(outputSlider, outputLabel, "OUTPUT");
+    setupSlider(tapeCharacterSlider, tapeCharacterLabel, "TAPE CHARACTER");
+    setupTapeSpeedSelector();
 
     addAndMakeVisible(instrumentBox);
     addAndMakeVisible(presetBox);
@@ -158,6 +160,33 @@ AnalogTapeAudioProcessorEditor::AnalogTapeAudioProcessorEditor(
     toneAttachment = std::make_unique<Attachment>(audioProcessor.parameters, "TONE", toneSlider);
     mixAttachment = std::make_unique<Attachment>(audioProcessor.parameters, "MIX", mixSlider);
     outputAttachment = std::make_unique<Attachment>(audioProcessor.parameters, "OUTPUT", outputSlider);
+    tapeCharacterAttachment = std::make_unique<Attachment>(
+        audioProcessor.parameters, "TAPE_CHARACTER", tapeCharacterSlider);
+}
+
+void AnalogTapeAudioProcessorEditor::setupTapeSpeedSelector()
+{
+    addAndMakeVisible(tapeSpeedBox);
+    addAndMakeVisible(tapeSpeedLabel);
+    tapeSpeedLabel.setText("TAPE SPEED", juce::dontSendNotification);
+    tapeSpeedLabel.setJustificationType(juce::Justification::centredLeft);
+    tapeSpeedLabel.setColour(juce::Label::textColourId, secondary);
+    tapeSpeedLabel.setFont(juce::Font(11.0f, juce::Font::bold));
+
+    tapeSpeedBox.addItemList({ "7.5 IPS", "15 IPS", "30 IPS" }, 1);
+    tapeSpeedBox.setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff141a1d));
+    tapeSpeedBox.setColour(juce::ComboBox::textColourId, primary);
+    tapeSpeedBox.setColour(juce::ComboBox::outlineColourId, panelEdge);
+    tapeSpeedBox.setColour(juce::ComboBox::arrowColourId, accent);
+    tapeSpeedBox.setSelectedId(
+        juce::roundToInt(audioProcessor.parameters.getRawParameterValue("TAPE_SPEED")->load()) + 1,
+        juce::dontSendNotification);
+    tapeSpeedBox.onChange = [this]
+    {
+        if (auto* parameter = audioProcessor.parameters.getParameter("TAPE_SPEED"))
+            parameter->setValueNotifyingHost(parameter->convertTo0to1(
+                static_cast<float>(tapeSpeedBox.getSelectedId() - 1)));
+    };
 }
 
 void AnalogTapeAudioProcessorEditor::setupSlider(
@@ -248,7 +277,7 @@ void AnalogTapeAudioProcessorEditor::paint(juce::Graphics& g)
     g.setColour(panelEdge);
     g.drawRoundedRectangle(selectorBay, 9.0f, 1.0f);
 
-    auto controlBay = juce::Rectangle<float>(26.0f, 196.0f, getWidth() - 52.0f, 292.0f);
+    auto controlBay = juce::Rectangle<float>(26.0f, 196.0f, getWidth() - 52.0f, 432.0f);
     g.setColour(juce::Colour(0xff171e21));
     g.fillRoundedRectangle(controlBay, 10.0f);
     g.setColour(panelEdge);
@@ -269,15 +298,19 @@ void AnalogTapeAudioProcessorEditor::resized()
     presetBox.setBounds(326, 137, 390, 30);
 
     const int left = 48;
-    const int top = 220;
+    const int top = 218;
     const int columnWidth = 306;
-    const int rowHeight = 112;
+    const int rowHeight = 104;
     const int columnGap = 44;
 
-    juce::Slider* sliders[] = { &driveSlider, &toneSlider, &mixSlider, &outputSlider };
-    juce::Label* labels[] = { &driveLabel, &toneLabel, &mixLabel, &outputLabel };
+    juce::Slider* sliders[] = {
+        &driveSlider, &toneSlider, &mixSlider, &outputSlider, &tapeCharacterSlider
+    };
+    juce::Label* labels[] = {
+        &driveLabel, &toneLabel, &mixLabel, &outputLabel, &tapeCharacterLabel
+    };
 
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < 5; ++i)
     {
         const int column = i % 2;
         const int row = i / 2;
@@ -287,4 +320,9 @@ void AnalogTapeAudioProcessorEditor::resized()
         labels[i]->setBounds(x, y, columnWidth, 20);
         sliders[i]->setBounds(x, y + 28, columnWidth, 38);
     }
+
+    const int speedX = left + columnWidth + columnGap;
+    const int speedY = top + 2 * rowHeight;
+    tapeSpeedLabel.setBounds(speedX, speedY, columnWidth, 20);
+    tapeSpeedBox.setBounds(speedX, speedY + 28, columnWidth, 34);
 }
