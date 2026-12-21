@@ -91,7 +91,7 @@ AnalogTapeAudioProcessorEditor::AnalogTapeAudioProcessorEditor(
     AnalogTapeAudioProcessor& processor)
     : AudioProcessorEditor(&processor), audioProcessor(processor)
 {
-    setSize(760, 1160);
+    setSize(760, 1210);
     startTimerHz(30);
 
     setupSlider(driveSlider, driveLabel, "DRIVE");
@@ -386,7 +386,7 @@ void AnalogTapeAudioProcessorEditor::paint(juce::Graphics& g)
     section({26,472,708,238},"02  /  TAPE ENGINE");
     section({26,720,708,142},"03  /  TAPE MOTION");
     section({26,872,708,126},"04  /  NOISE & BIAS");
-    section({26,1008,708,112},"05  /  OUTPUT");
+    section({26,1008,708,166},"05  /  OUTPUT");
 
     const auto meter = [&g](int x,int y,const juce::String& label,float value)
     {
@@ -403,7 +403,7 @@ void AnalogTapeAudioProcessorEditor::paint(juce::Graphics& g)
     g.setColour(accent); g.setFont(juce::Font(12.0f,juce::Font::bold));
     g.drawText(juce::String(meterAutoGain,1)+" dB",142,1088,100,18,juce::Justification::centredLeft);
     g.setColour(secondary); g.setFont(juce::Font(9.0f));
-    g.drawText("ANALOG CHARACTER  /  DIGITAL PRECISION",300,1128,160,14,juce::Justification::centred);
+    g.drawText("ANALOG CHARACTER  /  DIGITAL PRECISION",300,1180,300,14,juce::Justification::centred);
 }
 
 void AnalogTapeAudioProcessorEditor::timerCallback()
@@ -414,7 +414,7 @@ void AnalogTapeAudioProcessorEditor::timerCallback()
     const float noise=audioProcessor.noisePeakMeter.load(std::memory_order_relaxed);
     smooth(juce::jlimit(0.0f,1.0f,(juce::Decibels::gainToDecibels(in,-60.0f)+60.0f)/60.0f),meterInput);
     smooth(juce::jlimit(0.0f,1.0f,(juce::Decibels::gainToDecibels(out,-60.0f)+60.0f)/60.0f),meterOutput);
-    smooth(juce::jlimit(0.0f,1.0f,noise*10000.0f),meterNoise);
+    smooth(juce::jlimit(0.0f,1.0f,noise*400.0f),meterNoise);
     meterAutoGain=audioProcessor.autoGainMeterDb.load(std::memory_order_relaxed);
     repaint();
 }
@@ -436,6 +436,6 @@ void AnalogTapeAudioProcessorEditor::resized()
     noiseModeLabel.setBounds(x1,962,160,16); noiseModeBox.setBounds(x1,980,220,28);
     transientLabel.setBounds(x1,1034,250,18); transientSlider.setBounds(x1,1056,250,34);
     outputLabel.setBounds(x2,1034,150,18); outputSlider.setBounds(x2,1056,250,34);
-    autoGainLabel.setBounds(48,1080,90,14); autoGainBox.setBounds(48,1096,100,22);
-    qualityLabel.setBounds(394,1080,180,14); qualityBox.setBounds(394,1096,150,22);
+    autoGainLabel.setBounds(48,1100,90,14); autoGainBox.setBounds(48,1118,150,28);
+    qualityLabel.setBounds(394,1100,180,14); qualityBox.setBounds(394,1118,150,28);
 }
