@@ -91,7 +91,8 @@ AnalogTapeAudioProcessorEditor::AnalogTapeAudioProcessorEditor(
     AnalogTapeAudioProcessor& processor)
     : AudioProcessorEditor(&processor), audioProcessor(processor)
 {
-    setSize(760, 1080);
+    setSize(760, 1160);
+    startTimerHz(30);
 
     setupSlider(driveSlider, driveLabel, "DRIVE");
     setupSlider(toneSlider, toneLabel, "TONE");
@@ -352,110 +353,89 @@ void AnalogTapeAudioProcessorEditor::applySelectedPreset()
 void AnalogTapeAudioProcessorEditor::paint(juce::Graphics& g)
 {
     g.fillAll(background);
-    auto bounds = getLocalBounds().toFloat();
+    const auto bounds = getLocalBounds().toFloat();
+    g.setColour(panelEdge); g.fillRoundedRectangle(bounds.reduced(10.0f), 16.0f);
+    g.setColour(panel); g.fillRoundedRectangle(bounds.reduced(11.5f), 15.0f);
 
-    g.setColour(panelEdge);
-    g.fillRoundedRectangle(bounds.reduced(10.0f), 15.0f);
-    g.setColour(panel);
-    g.fillRoundedRectangle(bounds.reduced(11.5f), 14.0f);
+    // Restrained tape-machine identity: twin reel hubs and a warm signal accent.
+    g.setColour(juce::Colour(0xff263238));
+    g.drawEllipse(548.0f, 20.0f, 66.0f, 66.0f, 3.0f);
+    g.drawEllipse(635.0f, 20.0f, 66.0f, 66.0f, 3.0f);
+    g.setColour(accent.withAlpha(0.75f));
+    g.drawEllipse(566.0f, 38.0f, 30.0f, 30.0f, 2.0f);
+    g.drawEllipse(653.0f, 38.0f, 30.0f, 30.0f, 2.0f);
+    g.fillEllipse(578.0f, 50.0f, 6.0f, 6.0f); g.fillEllipse(665.0f, 50.0f, 6.0f, 6.0f);
 
-    g.setColour(primary);
-    g.setFont(juce::Font(27.0f, juce::Font::bold));
-    g.drawText("ANALOG TAPE", 34, 22, 340, 36, juce::Justification::centredLeft);
+    g.setColour(primary); g.setFont(juce::Font(27.0f, juce::Font::bold));
+    g.drawText("ANALOG TAPE", 34, 22, 450, 36, juce::Justification::centredLeft);
+    g.setColour(accent); g.setFont(juce::Font(10.5f, juce::Font::bold));
+    g.drawText("MIKETHEGRIND AUDIO  /  ANALOG SERIES", 36, 61, 440, 18, juce::Justification::centredLeft);
+    g.setColour(secondary); g.setFont(juce::Font(9.5f));
+    g.drawText("STEREO  /  TAPE PROCESSOR", 36, 86, 360, 15, juce::Justification::centredLeft);
 
-    g.setColour(accent);
-    g.setFont(juce::Font(10.5f, juce::Font::bold));
-    g.drawText("MIKETHEGRIND AUDIO  /  ANALOG SERIES", 36, 61, 390, 18,
-               juce::Justification::centredLeft);
+    const auto section = [&g](juce::Rectangle<float> r, const juce::String& name)
+    {
+        g.setColour(juce::Colour(0xff171e21)); g.fillRoundedRectangle(r, 9.0f);
+        g.setColour(panelEdge); g.drawRoundedRectangle(r, 9.0f, 1.0f);
+        g.setColour(accent); g.setFont(juce::Font(10.0f, juce::Font::bold));
+        g.drawText(name, r.getX()+16.0f, r.getY()+8.0f, r.getWidth()-32.0f, 16.0f, juce::Justification::centredLeft);
+    };
+    section({26,112,708,76},"SIGNAL MONITOR");
+    section({26,198,708,104},"PRESETS & SOURCE");
+    section({26,312,708,150},"01  /  INPUT");
+    section({26,472,708,238},"02  /  TAPE ENGINE");
+    section({26,720,708,142},"03  /  TAPE MOTION");
+    section({26,872,708,126},"04  /  NOISE & BIAS");
+    section({26,1008,708,112},"05  /  OUTPUT");
 
-    g.setColour(secondary);
-    g.setFont(juce::Font(10.0f));
-    g.drawText("STEREO  /  V2.0", getWidth() - 170, 34, 128, 20,
-               juce::Justification::centredRight);
+    const auto meter = [&g](int x,int y,const juce::String& label,float value)
+    {
+        const int w=194; g.setColour(secondary); g.setFont(juce::Font(9.0f,juce::Font::bold));
+        g.drawText(label,x,y,w,13,juce::Justification::centredLeft);
+        g.setColour(juce::Colour(0xff303b40)); g.fillRoundedRectangle((float)x,(float)y+18.0f,(float)w,9.0f,4.0f);
+        g.setColour(accent); g.fillRoundedRectangle((float)x,(float)y+18.0f,(float)w*juce::jlimit(0.0f,1.0f,value),9.0f,4.0f);
+    };
+    meter(44,142,"INPUT PEAK",meterInput);
+    meter(270,142,"OUTPUT PEAK",meterOutput);
+    meter(496,142,"TAPE NOISE",meterNoise);
+    g.setColour(secondary); g.setFont(juce::Font(9.0f));
+    g.drawText("AUTO GAIN",48,1090,90,14,juce::Justification::centredLeft);
+    g.setColour(accent); g.setFont(juce::Font(12.0f,juce::Font::bold));
+    g.drawText(juce::String(meterAutoGain,1)+" dB",142,1088,100,18,juce::Justification::centredLeft);
+    g.setColour(secondary); g.setFont(juce::Font(9.0f));
+    g.drawText("ANALOG CHARACTER  /  DIGITAL PRECISION",300,1128,160,14,juce::Justification::centred);
+}
 
-    g.setColour(panelEdge);
-    g.drawLine(34.0f, 94.0f, getWidth() - 34.0f, 94.0f, 1.0f);
-
-    auto selectorBay = juce::Rectangle<float>(26.0f, 108.0f, getWidth() - 52.0f, 76.0f);
-    g.setColour(juce::Colour(0xff171e21));
-    g.fillRoundedRectangle(selectorBay, 9.0f);
-    g.setColour(panelEdge);
-    g.drawRoundedRectangle(selectorBay, 9.0f, 1.0f);
-
-    auto controlBay = juce::Rectangle<float>(26.0f, 196.0f, getWidth() - 52.0f, 812.0f);
-    g.setColour(juce::Colour(0xff171e21));
-    g.fillRoundedRectangle(controlBay, 10.0f);
-    g.setColour(panelEdge);
-    g.drawRoundedRectangle(controlBay, 10.0f, 1.0f);
-
-    g.setColour(secondary);
-    g.setFont(juce::Font(9.5f));
-    g.drawText("ANALOG CHARACTER  /  DIGITAL PRECISION",
-               30, getHeight() - 34, getWidth() - 60, 18,
-               juce::Justification::centred);
+void AnalogTapeAudioProcessorEditor::timerCallback()
+{
+    const auto smooth = [](float target,float& current) { current=juce::jmax(target,current*0.88f); };
+    const float in=audioProcessor.inputPeakMeter.load(std::memory_order_relaxed);
+    const float out=audioProcessor.outputPeakMeter.load(std::memory_order_relaxed);
+    const float noise=audioProcessor.noisePeakMeter.load(std::memory_order_relaxed);
+    smooth(juce::jlimit(0.0f,1.0f,(juce::Decibels::gainToDecibels(in,-60.0f)+60.0f)/60.0f),meterInput);
+    smooth(juce::jlimit(0.0f,1.0f,(juce::Decibels::gainToDecibels(out,-60.0f)+60.0f)/60.0f),meterOutput);
+    smooth(juce::jlimit(0.0f,1.0f,noise*10000.0f),meterNoise);
+    meterAutoGain=audioProcessor.autoGainMeterDb.load(std::memory_order_relaxed);
+    repaint();
 }
 
 void AnalogTapeAudioProcessorEditor::resized()
 {
-    instrumentLabel.setBounds(44, 116, 210, 16);
-    instrumentBox.setBounds(44, 137, 250, 30);
-    presetLabel.setBounds(326, 116, 180, 16);
-    presetBox.setBounds(326, 137, 390, 30);
-
-    const int left = 48;
-    const int top = 218;
-    const int columnWidth = 306;
-    const int rowHeight = 104;
-    const int columnGap = 44;
-
-    juce::Slider* sliders[] = {
-        &driveSlider, &toneSlider, &mixSlider, &outputSlider, &tapeCharacterSlider
-    };
-    juce::Label* labels[] = {
-        &driveLabel, &toneLabel, &mixLabel, &outputLabel, &tapeCharacterLabel
-    };
-
-    for (int i = 0; i < 5; ++i)
-    {
-        const int column = i % 2;
-        const int row = i / 2;
-        const int x = left + column * (columnWidth + columnGap);
-        const int y = top + row * rowHeight;
-
-        labels[i]->setBounds(x, y, columnWidth, 20);
-        sliders[i]->setBounds(x, y + 28, columnWidth, 38);
-    }
-
-    const int speedX = left + columnWidth + columnGap;
-    const int speedY = top + 2 * rowHeight;
-    tapeSpeedLabel.setBounds(speedX, speedY, columnWidth, 20);
-    tapeSpeedBox.setBounds(speedX, speedY + 28, columnWidth, 34);
-
-    const int motionControlsY = top + 3 * rowHeight;
-    wowLabel.setBounds(left, motionControlsY, columnWidth, 20);
-    wowSlider.setBounds(left, motionControlsY + 28, columnWidth, 38);
-    flutterLabel.setBounds(speedX, motionControlsY, columnWidth, 20);
-    flutterSlider.setBounds(speedX, motionControlsY + 28, columnWidth, 38);
-
-    const int biasNoiseY = top + 4 * rowHeight;
-    biasLabel.setBounds(left, biasNoiseY, columnWidth, 20);
-    biasSlider.setBounds(left, biasNoiseY + 28, columnWidth, 38);
-    noiseLevelLabel.setBounds(speedX, biasNoiseY, columnWidth, 20);
-    noiseLevelSlider.setBounds(speedX, biasNoiseY + 28, columnWidth, 38);
-
-    const int outputControlY = top + 5 * rowHeight;
-    inputTrimLabel.setBounds(left, outputControlY, columnWidth, 20);
-    inputTrimSlider.setBounds(left, outputControlY + 28, columnWidth, 38);
-    transientLabel.setBounds(speedX, outputControlY, columnWidth, 20);
-    transientSlider.setBounds(speedX, outputControlY + 28, columnWidth, 38);
-
-    const int modeY = top + 6 * rowHeight;
-    motionModeLabel.setBounds(left, modeY, columnWidth, 18);
-    motionModeBox.setBounds(left, modeY + 24, 190, 32);
-    noiseModeLabel.setBounds(left + 210, modeY, 170, 18);
-    noiseModeBox.setBounds(left + 210, modeY + 24, 170, 32);
-    autoGainLabel.setBounds(left + 400, modeY, 120, 18);
-    autoGainBox.setBounds(left + 400, modeY + 24, 120, 32);
-    qualityLabel.setBounds(left + 540, modeY, 170, 18);
-    qualityBox.setBounds(left + 540, modeY + 24, 170, 32);
+    instrumentLabel.setBounds(44,222,150,15); instrumentBox.setBounds(44,242,260,30);
+    presetLabel.setBounds(326,222,150,15); presetBox.setBounds(326,242,390,30);
+    const int x1=48,x2=394,w=318;
+    const auto place=[](juce::Label& l,juce::Slider& s,int x,int y,int width)
+    { l.setBounds(x,y,width,18); s.setBounds(x,y+22,width,34); };
+    place(inputTrimLabel,inputTrimSlider,x1,342,w); place(driveLabel,driveSlider,x2,342,w);
+    place(tapeCharacterLabel,tapeCharacterSlider,x1,504,w); place(toneLabel,toneSlider,x2,504,w);
+    tapeSpeedLabel.setBounds(x1,574,w,18); tapeSpeedBox.setBounds(x1,596,w,30);
+    place(mixLabel,mixSlider,x2,574,w);
+    place(wowLabel,wowSlider,x1,752,w); place(flutterLabel,flutterSlider,x2,752,w);
+    motionModeLabel.setBounds(x1,812,150,16); motionModeBox.setBounds(x1,832,180,26);
+    place(biasLabel,biasSlider,x1,904,w); place(noiseLevelLabel,noiseLevelSlider,x2,904,w);
+    noiseModeLabel.setBounds(x1,962,160,16); noiseModeBox.setBounds(x1,980,220,28);
+    transientLabel.setBounds(x1,1034,250,18); transientSlider.setBounds(x1,1056,250,34);
+    outputLabel.setBounds(x2,1034,150,18); outputSlider.setBounds(x2,1056,250,34);
+    autoGainLabel.setBounds(48,1080,90,14); autoGainBox.setBounds(48,1096,100,22);
+    qualityLabel.setBounds(394,1080,180,14); qualityBox.setBounds(394,1096,150,22);
 }
