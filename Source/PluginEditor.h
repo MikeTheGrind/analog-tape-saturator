@@ -5,7 +5,8 @@
 #include "PluginProcessor.h"
 
 class AnalogTapeAudioProcessorEditor
-    : public juce::AudioProcessorEditor
+    : public juce::AudioProcessorEditor,
+      private juce::Timer
 {
 public:
     explicit AnalogTapeAudioProcessorEditor(
@@ -15,6 +16,7 @@ public:
 
     void paint(juce::Graphics& g) override;
     void resized() override;
+    void timerCallback() override;
 
 private:
     AnalogTapeAudioProcessor& audioProcessor;
@@ -57,6 +59,7 @@ private:
     juce::Label noiseModeLabel;
     juce::Label autoGainLabel;
     juce::Label qualityLabel;
+    float meterInput = 0.0f, meterOutput = 0.0f, meterNoise = 0.0f, meterAutoGain = 0.0f;
 
     using Attachment =
         juce::AudioProcessorValueTreeState::SliderAttachment;
