@@ -91,14 +91,17 @@ AnalogTapeAudioProcessorEditor::AnalogTapeAudioProcessorEditor(
     AnalogTapeAudioProcessor& processor)
     : AudioProcessorEditor(&processor), audioProcessor(processor)
 {
-    setSize(760, 700);
+    setSize(760, 820);
 
     setupSlider(driveSlider, driveLabel, "DRIVE");
     setupSlider(toneSlider, toneLabel, "TONE");
     setupSlider(mixSlider, mixLabel, "MIX");
     setupSlider(outputSlider, outputLabel, "OUTPUT");
     setupSlider(tapeCharacterSlider, tapeCharacterLabel, "TAPE CHARACTER");
+    setupSlider(wowSlider, wowLabel, "WOW");
+    setupSlider(flutterSlider, flutterLabel, "FLUTTER");
     setupTapeSpeedSelector();
+    setupMotionControls();
 
     addAndMakeVisible(instrumentBox);
     addAndMakeVisible(presetBox);
@@ -162,6 +165,10 @@ AnalogTapeAudioProcessorEditor::AnalogTapeAudioProcessorEditor(
     outputAttachment = std::make_unique<Attachment>(audioProcessor.parameters, "OUTPUT", outputSlider);
     tapeCharacterAttachment = std::make_unique<Attachment>(
         audioProcessor.parameters, "TAPE_CHARACTER", tapeCharacterSlider);
+    wowAttachment = std::make_unique<Attachment>(
+        audioProcessor.parameters, "WOW", wowSlider);
+    flutterAttachment = std::make_unique<Attachment>(
+        audioProcessor.parameters, "FLUTTER", flutterSlider);
 }
 
 void AnalogTapeAudioProcessorEditor::setupTapeSpeedSelector()
@@ -186,6 +193,31 @@ void AnalogTapeAudioProcessorEditor::setupTapeSpeedSelector()
         if (auto* parameter = audioProcessor.parameters.getParameter("TAPE_SPEED"))
             parameter->setValueNotifyingHost(parameter->convertTo0to1(
                 static_cast<float>(tapeSpeedBox.getSelectedId() - 1)));
+    };
+}
+
+void AnalogTapeAudioProcessorEditor::setupMotionControls()
+{
+    addAndMakeVisible(motionModeBox);
+    addAndMakeVisible(motionModeLabel);
+    motionModeLabel.setText("MOTION CHARACTER", juce::dontSendNotification);
+    motionModeLabel.setJustificationType(juce::Justification::centredLeft);
+    motionModeLabel.setColour(juce::Label::textColourId, secondary);
+    motionModeLabel.setFont(juce::Font(11.0f, juce::Font::bold));
+
+    motionModeBox.addItemList({ "Subtle", "Vintage" }, 1);
+    motionModeBox.setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff141a1d));
+    motionModeBox.setColour(juce::ComboBox::textColourId, primary);
+    motionModeBox.setColour(juce::ComboBox::outlineColourId, panelEdge);
+    motionModeBox.setColour(juce::ComboBox::arrowColourId, accent);
+    motionModeBox.setSelectedId(
+        juce::roundToInt(audioProcessor.parameters.getRawParameterValue("MOTION_MODE")->load()) + 1,
+        juce::dontSendNotification);
+    motionModeBox.onChange = [this]
+    {
+        if (auto* parameter = audioProcessor.parameters.getParameter("MOTION_MODE"))
+            parameter->setValueNotifyingHost(parameter->convertTo0to1(
+                static_cast<float>(motionModeBox.getSelectedId() - 1)));
     };
 }
 
@@ -277,7 +309,7 @@ void AnalogTapeAudioProcessorEditor::paint(juce::Graphics& g)
     g.setColour(panelEdge);
     g.drawRoundedRectangle(selectorBay, 9.0f, 1.0f);
 
-    auto controlBay = juce::Rectangle<float>(26.0f, 196.0f, getWidth() - 52.0f, 432.0f);
+    auto controlBay = juce::Rectangle<float>(26.0f, 196.0f, getWidth() - 52.0f, 552.0f);
     g.setColour(juce::Colour(0xff171e21));
     g.fillRoundedRectangle(controlBay, 10.0f);
     g.setColour(panelEdge);
@@ -304,13 +336,15 @@ void AnalogTapeAudioProcessorEditor::resized()
     const int columnGap = 44;
 
     juce::Slider* sliders[] = {
-        &driveSlider, &toneSlider, &mixSlider, &outputSlider, &tapeCharacterSlider
+        &driveSlider, &toneSlider, &mixSlider, &outputSlider, &tapeCharacterSlider,
+        &wowSlider, &flutterSlider
     };
     juce::Label* labels[] = {
-        &driveLabel, &toneLabel, &mixLabel, &outputLabel, &tapeCharacterLabel
+        &driveLabel, &toneLabel, &mixLabel, &outputLabel, &tapeCharacterLabel,
+        &wowLabel, &flutterLabel
     };
 
-    for (int i = 0; i < 5; ++i)
+    for (int i = 0; i < 7; ++i)
     {
         const int column = i % 2;
         const int row = i / 2;
@@ -325,4 +359,8 @@ void AnalogTapeAudioProcessorEditor::resized()
     const int speedY = top + 2 * rowHeight;
     tapeSpeedLabel.setBounds(speedX, speedY, columnWidth, 20);
     tapeSpeedBox.setBounds(speedX, speedY + 28, columnWidth, 34);
+
+    const int motionY = top + 3 * rowHeight;
+    motionModeLabel.setBounds(left, motionY, columnWidth, 20);
+    motionModeBox.setBounds(left, motionY + 28, columnWidth, 34);
 }
