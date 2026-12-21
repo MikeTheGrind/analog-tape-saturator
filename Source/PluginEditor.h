@@ -24,7 +24,10 @@ private:
     juce::Slider mixSlider;
     juce::Slider outputSlider;
     juce::Slider tapeCharacterSlider;
+    juce::Slider wowSlider;
+    juce::Slider flutterSlider;
     juce::ComboBox tapeSpeedBox;
+    juce::ComboBox motionModeBox;
 
     juce::ComboBox instrumentBox;
     juce::ComboBox presetBox;
@@ -37,6 +40,9 @@ private:
     juce::Label outputLabel;
     juce::Label tapeCharacterLabel;
     juce::Label tapeSpeedLabel;
+    juce::Label wowLabel;
+    juce::Label flutterLabel;
+    juce::Label motionModeLabel;
 
     using Attachment =
         juce::AudioProcessorValueTreeState::SliderAttachment;
@@ -46,6 +52,8 @@ private:
     std::unique_ptr<Attachment> mixAttachment;
     std::unique_ptr<Attachment> outputAttachment;
     std::unique_ptr<Attachment> tapeCharacterAttachment;
+    std::unique_ptr<Attachment> wowAttachment;
+    std::unique_ptr<Attachment> flutterAttachment;
 
     void setupSlider(
         juce::Slider& slider,
@@ -53,6 +61,7 @@ private:
         const juce::String& name);
     void refreshPresetList();
     void setupTapeSpeedSelector();
+    void setupMotionControls();
     void applySelectedPreset();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(
