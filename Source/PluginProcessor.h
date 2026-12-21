@@ -54,7 +54,6 @@ private:
     // Per-channel magnetic state gives the saturation stage signal history.
     float magnetization[2] = { 0.0f, 0.0f };
     float previousTapeInput[2] = { 0.0f, 0.0f };
-    float headLowMemory[2] = { 0.0f, 0.0f };
     float headBumpLowMemory[2] = { 0.0f, 0.0f };
     float headBumpHighMemory[2] = { 0.0f, 0.0f };
     float headHighMemory[2] = { 0.0f, 0.0f };
