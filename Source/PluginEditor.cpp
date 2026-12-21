@@ -336,15 +336,13 @@ void AnalogTapeAudioProcessorEditor::resized()
     const int columnGap = 44;
 
     juce::Slider* sliders[] = {
-        &driveSlider, &toneSlider, &mixSlider, &outputSlider, &tapeCharacterSlider,
-        &wowSlider, &flutterSlider
+        &driveSlider, &toneSlider, &mixSlider, &outputSlider, &tapeCharacterSlider
     };
     juce::Label* labels[] = {
-        &driveLabel, &toneLabel, &mixLabel, &outputLabel, &tapeCharacterLabel,
-        &wowLabel, &flutterLabel
+        &driveLabel, &toneLabel, &mixLabel, &outputLabel, &tapeCharacterLabel
     };
 
-    for (int i = 0; i < 7; ++i)
+    for (int i = 0; i < 5; ++i)
     {
         const int column = i % 2;
         const int row = i / 2;
@@ -360,7 +358,13 @@ void AnalogTapeAudioProcessorEditor::resized()
     tapeSpeedLabel.setBounds(speedX, speedY, columnWidth, 20);
     tapeSpeedBox.setBounds(speedX, speedY + 28, columnWidth, 34);
 
-    const int motionY = top + 3 * rowHeight;
-    motionModeLabel.setBounds(left, motionY, columnWidth, 20);
-    motionModeBox.setBounds(left, motionY + 28, columnWidth, 34);
+    const int motionControlsY = top + 3 * rowHeight;
+    wowLabel.setBounds(left, motionControlsY, columnWidth, 20);
+    wowSlider.setBounds(left, motionControlsY + 28, columnWidth, 38);
+    flutterLabel.setBounds(speedX, motionControlsY, columnWidth, 20);
+    flutterSlider.setBounds(speedX, motionControlsY + 28, columnWidth, 38);
+
+    const int motionModeY = top + 4 * rowHeight;
+    motionModeLabel.setBounds(left, motionModeY, columnWidth, 20);
+    motionModeBox.setBounds(left, motionModeY + 28, columnWidth, 34);
 }
