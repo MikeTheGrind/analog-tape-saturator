@@ -80,7 +80,6 @@ void AnalogTapeAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBl
     toneMemory[0] = toneMemory[1] = 0.0f;
     magnetization[0] = magnetization[1] = 0.0f;
     previousTapeInput[0] = previousTapeInput[1] = 0.0f;
-    headLowMemory[0] = headLowMemory[1] = 0.0f;
     headBumpLowMemory[0] = headBumpLowMemory[1] = 0.0f;
     headBumpHighMemory[0] = headBumpHighMemory[1] = 0.0f;
     headHighMemory[0] = headHighMemory[1] = 0.0f;
