@@ -103,8 +103,6 @@ void AnalogTapeAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBl
     flutterSmoothed.reset(sampleRate * oversamplingFactor, 0.05);
     biasSmoothed.reset(sampleRate * oversamplingFactor, 0.025);
     noiseLevelSmoothed.reset(sampleRate * oversamplingFactor, 0.05);
-    biasSmoothed.reset(sampleRate * 8.0, 0.025);
-    noiseLevelSmoothed.reset(sampleRate * 8.0, 0.05);
     inputTrimSmoothed.reset(sampleRate, 0.025);
     transientSmoothed.reset(sampleRate, 0.025);
     autoGainSmoothed.reset(sampleRate, 0.1f);
@@ -194,6 +192,9 @@ void AnalogTapeAudioProcessor::processBlock(
         noiseLevelSmoothed.setCurrentAndTargetValue(parameters.getRawParameterValue("NOISE_LEVEL")->load());
     }
 
+    inputTrimSmoothed.setTargetValue(juce::Decibels::decibelsToGain(
+        parameters.getRawParameterValue("INPUT_TRIM")->load()));
+
     // Input trim precedes the dry split so both parallel paths share the same level.
     for (int i = 0; i < samples; ++i)
     {
@@ -207,8 +208,6 @@ void AnalogTapeAudioProcessor::processBlock(
     driveSmoothed.setTargetValue(parameters.getRawParameterValue("DRIVE")->load());
     biasSmoothed.setTargetValue(parameters.getRawParameterValue("BIAS")->load());
     noiseLevelSmoothed.setTargetValue(parameters.getRawParameterValue("NOISE_LEVEL")->load());
-    inputTrimSmoothed.setTargetValue(juce::Decibels::decibelsToGain(
-        parameters.getRawParameterValue("INPUT_TRIM")->load()));
     transientSmoothed.setTargetValue(
         parameters.getRawParameterValue("TRANSIENT")->load() / 100.0f);
     toneSmoothed.setTargetValue(parameters.getRawParameterValue("TONE")->load());
@@ -224,7 +223,6 @@ void AnalogTapeAudioProcessor::processBlock(
     auto oversampledBlock = activeOversampling->processSamplesUp(inputBlock);
     const auto oversampledSamples = oversampledBlock.getNumSamples();
     const float osRate = static_cast<float>(currentSampleRate * activeOversamplingFactor);
-    const float oversamplingRateScale = static_cast<float>(activeOversamplingFactor) / 4.0f;
 
     // Advance shared controls once per oversampled frame; keep both channels linked.
     for (size_t i = 0; i < oversampledSamples; ++i)
