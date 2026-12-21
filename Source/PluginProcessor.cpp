@@ -163,6 +163,9 @@ void AnalogTapeAudioProcessor::processBlock(
 
     const int channels = juce::jmin(buffer.getNumChannels(), 2);
     const int samples = buffer.getNumSamples();
+    float blockInputPeak = 0.0f;
+    float blockOutputPeak = 0.0f;
+    float blockNoisePeak = 0.0f;
     if (oversampling4x == nullptr || oversampling8x == nullptr || channels == 0)
         return;
 
@@ -200,7 +203,10 @@ void AnalogTapeAudioProcessor::processBlock(
     {
         const float inputGain = inputTrimSmoothed.getNextValue();
         for (int ch = 0; ch < channels; ++ch)
+        {
             buffer.getWritePointer(ch)[i] *= inputGain;
+            blockInputPeak = juce::jmax(blockInputPeak, std::abs(buffer.getWritePointer(ch)[i]));
+        }
     }
     for (int ch = 0; ch < channels; ++ch)
         dryBuffer.copyFrom(ch, 0, buffer, ch, 0, samples);
@@ -339,6 +345,7 @@ void AnalogTapeAudioProcessor::processBlock(
                     ? 0.15f + 0.85f * juce::jlimit(0.0f, 1.0f, std::abs(toneState) * 2.0f)
                     : 1.0f;
                 tapeNoise = noiseMemory[ch] * noiseLevel * 0.0025f * signalFactor;
+                blockNoisePeak = juce::jmax(blockNoisePeak, std::abs(tapeNoise));
             }
 
             // Wow and Flutter are playback-speed variations implemented as
@@ -435,11 +442,19 @@ void AnalogTapeAudioProcessor::processBlock(
             const float transientPeak = juce::jmax(0.0f, magnitude - envelope);
             const float transientGain = 1.0f / (1.0f + transientAmount * transientPeak * 3.0f);
             wet[i] = mixed * transientGain * autoGain * output;
+            blockOutputPeak = juce::jmax(blockOutputPeak, std::abs(wet[i]));
         }
     }
 
     for (int ch = channels; ch < buffer.getNumChannels(); ++ch)
         buffer.clear(ch, 0, samples);
+
+    // Publish telemetry without locks; the editor applies its own visual decay.
+    inputPeakMeter.store(blockInputPeak, std::memory_order_relaxed);
+    outputPeakMeter.store(blockOutputPeak, std::memory_order_relaxed);
+    noisePeakMeter.store(blockNoisePeak, std::memory_order_relaxed);
+    autoGainMeterDb.store(juce::Decibels::gainToDecibels(
+        autoGainSmoothed.getCurrentValue(), -24.0f), std::memory_order_relaxed);
 }
 
 void AnalogTapeAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
