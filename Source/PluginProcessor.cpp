@@ -246,7 +246,7 @@ void AnalogTapeAudioProcessor::processBlock(
         // A small, drive-dependent magnetic bias introduces controllable even
         // harmonics; the symmetric part of the transfer produces odd harmonics.
         // Bias shifts the magnetic operating point independently of Drive.
-        const float magneticBias = (0.02f + biasAmount * 0.22f) * (0.25f + driveAmount * 0.75f);
+        const float magneticBias = biasAmount * 0.24f * (0.25f + driveAmount * 0.75f);
         const float magneticCoupling = 0.18f + driveAmount * 0.10f;
         const float biasReference = std::tanh(
             magneticBias / (1.0f - magneticCoupling));
@@ -303,7 +303,7 @@ void AnalogTapeAudioProcessor::processBlock(
 
             // Remove the bias-only offset and normalize small-signal gain.
             // This retains the even-harmonic asymmetry without adding DC at silence.
-            const float biasHarmonicScale = 0.82f + biasAmount * 0.36f;
+            const float biasHarmonicScale = 0.90f + biasAmount * 0.20f;
             const float saturated = (magneticState - biasReference) * outputScale
                 * biasHarmonicScale;
 
