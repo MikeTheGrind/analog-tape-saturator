@@ -45,6 +45,8 @@ private:
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> driveSmoothed;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> toneSmoothed;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> tapeCharacterSmoothed;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> wowSmoothed;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> flutterSmoothed;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> mixSmoothed;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> outputSmoothed;
 
@@ -57,6 +59,11 @@ private:
     float headBumpLowMemory[2] = { 0.0f, 0.0f };
     float headBumpHighMemory[2] = { 0.0f, 0.0f };
     float headHighMemory[2] = { 0.0f, 0.0f };
+
+    juce::AudioBuffer<float> modulationDelayBuffer;
+    int modulationWritePosition = 0;
+    double wowPhase = 0.0;
+    double flutterPhase = 0.0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AnalogTapeAudioProcessor)
 };
