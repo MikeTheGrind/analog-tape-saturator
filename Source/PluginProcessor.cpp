@@ -33,6 +33,15 @@ AnalogTapeAudioProcessor::createParameterLayout()
     layout.add(std::make_unique<juce::AudioParameterChoice>(
         juce::ParameterID{"TAPE_SPEED", 1}, "Tape Speed",
         juce::StringArray{"7.5 IPS", "15 IPS", "30 IPS"}, 1));
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"WOW", 1}, "Wow",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 0.0f));
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"FLUTTER", 1}, "Flutter",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 0.0f));
+    layout.add(std::make_unique<juce::AudioParameterChoice>(
+        juce::ParameterID{"MOTION_MODE", 1}, "Motion Mode",
+        juce::StringArray{"Subtle", "Vintage"}, 0));
 
     layout.add(std::make_unique<juce::AudioParameterChoice>(
         juce::ParameterID{"INSTRUMENT", 1}, "Processing",
@@ -64,6 +73,17 @@ void AnalogTapeAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBl
     driveSmoothed.reset(sampleRate * oversamplingFactor, 0.025);
     toneSmoothed.reset(sampleRate * oversamplingFactor, 0.025);
     tapeCharacterSmoothed.reset(sampleRate * oversamplingFactor, 0.025);
+    wowSmoothed.reset(sampleRate * oversamplingFactor, 0.05);
+    flutterSmoothed.reset(sampleRate * oversamplingFactor, 0.05);
+
+    // A short stereo delay line is used for pitch modulation.
+    const int modulationBufferSize = juce::jmax(
+        16, static_cast<int>(std::ceil(sampleRate * oversamplingFactor * 0.012)) + 4);
+    modulationDelayBuffer.setSize(2, modulationBufferSize, false, true, true);
+    modulationDelayBuffer.clear();
+    modulationWritePosition = 0;
+    wowPhase = 0.0;
+    flutterPhase = 0.0;
 
     // Mix and Output are advanced after downsampling, at the host sample rate.
     mixSmoothed.reset(sampleRate, 0.025);
@@ -73,6 +93,8 @@ void AnalogTapeAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBl
     toneSmoothed.setCurrentAndTargetValue(parameters.getRawParameterValue("TONE")->load());
     tapeCharacterSmoothed.setCurrentAndTargetValue(
         parameters.getRawParameterValue("TAPE_CHARACTER")->load());
+    wowSmoothed.setCurrentAndTargetValue(parameters.getRawParameterValue("WOW")->load());
+    flutterSmoothed.setCurrentAndTargetValue(parameters.getRawParameterValue("FLUTTER")->load());
     mixSmoothed.setCurrentAndTargetValue(parameters.getRawParameterValue("MIX")->load() / 100.0f);
     outputSmoothed.setCurrentAndTargetValue(juce::Decibels::decibelsToGain(
         parameters.getRawParameterValue("OUTPUT")->load()));
@@ -109,6 +131,8 @@ void AnalogTapeAudioProcessor::processBlock(
     toneSmoothed.setTargetValue(parameters.getRawParameterValue("TONE")->load());
     tapeCharacterSmoothed.setTargetValue(
         parameters.getRawParameterValue("TAPE_CHARACTER")->load());
+    wowSmoothed.setTargetValue(parameters.getRawParameterValue("WOW")->load());
+    flutterSmoothed.setTargetValue(parameters.getRawParameterValue("FLUTTER")->load());
     mixSmoothed.setTargetValue(parameters.getRawParameterValue("MIX")->load() / 100.0f);
     outputSmoothed.setTargetValue(juce::Decibels::decibelsToGain(
         parameters.getRawParameterValue("OUTPUT")->load()));
@@ -124,6 +148,11 @@ void AnalogTapeAudioProcessor::processBlock(
         const float driveValue = driveSmoothed.getNextValue();
         const float tone = toneSmoothed.getNextValue();
         const float tapeCharacter = tapeCharacterSmoothed.getNextValue() / 100.0f;
+        const float wowAmount = wowSmoothed.getNextValue() / 100.0f;
+        const float flutterAmount = flutterSmoothed.getNextValue() / 100.0f;
+        const int motionMode = juce::roundToInt(
+            parameters.getRawParameterValue("MOTION_MODE")->load());
+        const float modeScale = motionMode == 0 ? 0.55f : 1.0f;
         const int speedIndex = juce::roundToInt(
             parameters.getRawParameterValue("TAPE_SPEED")->load());
 
@@ -204,8 +233,45 @@ void AnalogTapeAudioProcessor::processBlock(
                 - (withHeadBump - headHigh) * headLossAmount;
 
             toneState += toneCoefficient * (headResponse - toneState);
-            data[i] = toneState;
+
+            // Wow and Flutter are playback-speed variations implemented as
+            // continuously modulated fractional delay. A shared phase keeps
+            // stereo movement coherent and avoids image wandering.
+            const float wowDepthMs = wowAmount * modeScale * 1.35f;
+            const float flutterDepthMs = flutterAmount * modeScale * 0.18f;
+            const float wowDelay = 3.0f + wowDepthMs * 0.001f * osRate
+                * (0.5f + 0.5f * std::sin(static_cast<float>(wowPhase)));
+            const float flutterDelay = flutterDepthMs * 0.001f * osRate
+                * std::sin(static_cast<float>(flutterPhase));
+            const float delaySamples = juce::jlimit(
+                1.0f, static_cast<float>(modulationDelayBuffer.getNumSamples() - 3),
+                wowDelay + flutterDelay);
+
+            modulationDelayBuffer.setSample(ch, modulationWritePosition, toneState);
+            const float readPosition = static_cast<float>(modulationWritePosition)
+                - delaySamples;
+            const float wrappedReadPosition = readPosition < 0.0f
+                ? readPosition + static_cast<float>(modulationDelayBuffer.getNumSamples())
+                : readPosition;
+            const int readIndexA = static_cast<int>(wrappedReadPosition);
+            const int readIndexB = (readIndexA + 1) % modulationDelayBuffer.getNumSamples();
+            const float fraction = wrappedReadPosition - static_cast<float>(readIndexA);
+            const float delayedA = modulationDelayBuffer.getSample(ch, readIndexA);
+            const float delayedB = modulationDelayBuffer.getSample(ch, readIndexB);
+            data[i] = delayedA + fraction * (delayedB - delayedA);
         }
+    }
+
+        wowPhase += juce::MathConstants<double>::twoPi * 0.65 / osRate;
+        flutterPhase += juce::MathConstants<double>::twoPi * 8.0 / osRate;
+        if (wowPhase >= juce::MathConstants<double>::twoPi)
+            wowPhase -= juce::MathConstants<double>::twoPi;
+        if (flutterPhase >= juce::MathConstants<double>::twoPi)
+            flutterPhase -= juce::MathConstants<double>::twoPi;
+
+        ++modulationWritePosition;
+        if (modulationWritePosition >= modulationDelayBuffer.getNumSamples())
+            modulationWritePosition = 0;
     }
 
     oversampling->processSamplesDown(inputBlock);
