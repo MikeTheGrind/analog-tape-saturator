@@ -69,6 +69,8 @@ void AnalogTapeAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBl
         parameters.getRawParameterValue("OUTPUT")->load()));
 
     toneMemory[0] = toneMemory[1] = 0.0f;
+    magnetization[0] = magnetization[1] = 0.0f;
+    previousTapeInput[0] = previousTapeInput[1] = 0.0f;
 }
 
 void AnalogTapeAudioProcessor::releaseResources()
@@ -102,23 +104,59 @@ void AnalogTapeAudioProcessor::processBlock(
     const auto oversampledSamples = oversampledBlock.getNumSamples();
     const float osRate = static_cast<float>(currentSampleRate * 4.0);
 
-    // Advance parameter smoothing once per oversampled frame so stereo stays linked.
+    // Advance shared controls once per oversampled frame; keep both channels linked.
     for (size_t i = 0; i < oversampledSamples; ++i)
     {
-        const float drive = 1.0f + driveSmoothed.getNextValue() * 0.07f;
+        const float driveValue = driveSmoothed.getNextValue();
         const float tone = toneSmoothed.getNextValue();
+
+        const float driveAmount = juce::jlimit(0.0f, 1.0f, driveValue / 100.0f);
+        const float drive = 1.0f + driveAmount * 6.0f;
+
+        // A small, drive-dependent magnetic bias introduces controllable even
+        // harmonics; the symmetric part of the transfer produces odd harmonics.
+        const float magneticBias = driveAmount * 0.16f;
+        const float magneticCoupling = 0.18f + driveAmount * 0.10f;
+        const float biasReference = std::tanh(
+            magneticBias / (1.0f - magneticCoupling));
+        const float outputScale = (1.0f - magneticCoupling) / drive;
+
         const float cutoff = juce::jmap(tone, 6500.0f, 20000.0f);
-        const float coefficient = 1.0f - std::exp(
+        const float toneCoefficient = 1.0f - std::exp(
             -2.0f * juce::MathConstants<float>::pi * cutoff / osRate);
+
+        // The magnetic domain responds more slowly to sustained changes, but
+        // accelerates on steep input slopes to retain pick/drum transients.
+        const float baseMagneticCoefficient = 1.0f - std::exp(-1.0f / (osRate * 0.0025f));
+        const float fastMagneticCoefficient = 1.0f - std::exp(-1.0f / (osRate * 0.00035f));
 
         for (int ch = 0; ch < channels; ++ch)
         {
             float* data = oversampledBlock.getChannelPointer(static_cast<size_t>(ch));
-            float& state = toneMemory[ch];
+            float& toneState = toneMemory[ch];
+            float& magneticState = magnetization[ch];
+            float& previousInput = previousTapeInput[ch];
 
-            const float saturated = std::tanh(data[i] * drive) / std::tanh(drive);
-            state += coefficient * (saturated - state);
-            data[i] = state;
+            const float input = data[i];
+            const float inputSlope = std::abs(input - previousInput);
+            previousInput = input;
+
+            const float transientAmount = juce::jlimit(0.0f, 1.0f, inputSlope * 6.0f);
+            const float magneticCoefficient = baseMagneticCoefficient
+                + transientAmount * (fastMagneticCoefficient - baseMagneticCoefficient);
+
+            // Simplified hysteresis-inspired magnetic model: magnetization feeds
+            // back into the target, so the output depends on recent signal history.
+            const float magneticTarget = std::tanh(
+                input * drive + magneticCoupling * magneticState + magneticBias);
+            magneticState += magneticCoefficient * (magneticTarget - magneticState);
+
+            // Remove the bias-only offset and normalize small-signal gain.
+            // This retains the even-harmonic asymmetry without adding DC at silence.
+            const float saturated = (magneticState - biasReference) * outputScale;
+
+            toneState += toneCoefficient * (saturated - toneState);
+            data[i] = toneState;
         }
     }
 
