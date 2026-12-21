@@ -27,6 +27,12 @@ AnalogTapeAudioProcessor::createParameterLayout()
     layout.add(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{"OUTPUT", 1}, "Output",
         juce::NormalisableRange<float>(-24.0f, 12.0f, 1.0f), 0.0f));
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"TAPE_CHARACTER", 1}, "Tape Character",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 50.0f));
+    layout.add(std::make_unique<juce::AudioParameterChoice>(
+        juce::ParameterID{"TAPE_SPEED", 1}, "Tape Speed",
+        juce::StringArray{"7.5 IPS", "15 IPS", "30 IPS"}, 1));
 
     layout.add(std::make_unique<juce::AudioParameterChoice>(
         juce::ParameterID{"INSTRUMENT", 1}, "Processing",
@@ -57,6 +63,7 @@ void AnalogTapeAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBl
     constexpr double oversamplingFactor = 4.0;
     driveSmoothed.reset(sampleRate * oversamplingFactor, 0.025);
     toneSmoothed.reset(sampleRate * oversamplingFactor, 0.025);
+    tapeCharacterSmoothed.reset(sampleRate * oversamplingFactor, 0.025);
 
     // Mix and Output are advanced after downsampling, at the host sample rate.
     mixSmoothed.reset(sampleRate, 0.025);
@@ -64,6 +71,8 @@ void AnalogTapeAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBl
 
     driveSmoothed.setCurrentAndTargetValue(parameters.getRawParameterValue("DRIVE")->load());
     toneSmoothed.setCurrentAndTargetValue(parameters.getRawParameterValue("TONE")->load());
+    tapeCharacterSmoothed.setCurrentAndTargetValue(
+        parameters.getRawParameterValue("TAPE_CHARACTER")->load());
     mixSmoothed.setCurrentAndTargetValue(parameters.getRawParameterValue("MIX")->load() / 100.0f);
     outputSmoothed.setCurrentAndTargetValue(juce::Decibels::decibelsToGain(
         parameters.getRawParameterValue("OUTPUT")->load()));
@@ -71,6 +80,10 @@ void AnalogTapeAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBl
     toneMemory[0] = toneMemory[1] = 0.0f;
     magnetization[0] = magnetization[1] = 0.0f;
     previousTapeInput[0] = previousTapeInput[1] = 0.0f;
+    headLowMemory[0] = headLowMemory[1] = 0.0f;
+    headBumpLowMemory[0] = headBumpLowMemory[1] = 0.0f;
+    headBumpHighMemory[0] = headBumpHighMemory[1] = 0.0f;
+    headHighMemory[0] = headHighMemory[1] = 0.0f;
 }
 
 void AnalogTapeAudioProcessor::releaseResources()
@@ -95,6 +108,8 @@ void AnalogTapeAudioProcessor::processBlock(
 
     driveSmoothed.setTargetValue(parameters.getRawParameterValue("DRIVE")->load());
     toneSmoothed.setTargetValue(parameters.getRawParameterValue("TONE")->load());
+    tapeCharacterSmoothed.setTargetValue(
+        parameters.getRawParameterValue("TAPE_CHARACTER")->load());
     mixSmoothed.setTargetValue(parameters.getRawParameterValue("MIX")->load() / 100.0f);
     outputSmoothed.setTargetValue(juce::Decibels::decibelsToGain(
         parameters.getRawParameterValue("OUTPUT")->load()));
@@ -109,6 +124,9 @@ void AnalogTapeAudioProcessor::processBlock(
     {
         const float driveValue = driveSmoothed.getNextValue();
         const float tone = toneSmoothed.getNextValue();
+        const float tapeCharacter = tapeCharacterSmoothed.getNextValue() / 100.0f;
+        const int speedIndex = juce::roundToInt(
+            parameters.getRawParameterValue("TAPE_SPEED")->load());
 
         const float driveAmount = juce::jlimit(0.0f, 1.0f, driveValue / 100.0f);
         const float drive = 1.0f + driveAmount * 6.0f;
@@ -121,9 +139,28 @@ void AnalogTapeAudioProcessor::processBlock(
             magneticBias / (1.0f - magneticCoupling));
         const float outputScale = (1.0f - magneticCoupling) / drive;
 
-        const float cutoff = juce::jmap(tone, 6500.0f, 20000.0f);
+        const float toneCutoff = juce::jmap(tone, 6500.0f, 20000.0f);
         const float toneCoefficient = 1.0f - std::exp(
-            -2.0f * juce::MathConstants<float>::pi * cutoff / osRate);
+            -2.0f * juce::MathConstants<float>::pi * toneCutoff / osRate);
+
+        // Record/playback head response: slower tape speeds have a lower
+        // high-frequency limit and a slightly higher, broader low-end bump.
+        const float speedScale = speedIndex == 0 ? 0.5f : (speedIndex == 2 ? 2.0f : 1.0f);
+        const float headLowCutoff = 34.0f * speedScale;
+        const float bumpLowCutoff = 42.0f * speedScale;
+        const float bumpHighCutoff = 125.0f * speedScale;
+        const float headHighCutoff = speedIndex == 0 ? 10500.0f
+            : (speedIndex == 2 ? 19500.0f : 15500.0f);
+        const float headLowCoefficient = 1.0f - std::exp(
+            -2.0f * juce::MathConstants<float>::pi * headLowCutoff / osRate);
+        const float bumpLowCoefficient = 1.0f - std::exp(
+            -2.0f * juce::MathConstants<float>::pi * bumpLowCutoff / osRate);
+        const float bumpHighCoefficient = 1.0f - std::exp(
+            -2.0f * juce::MathConstants<float>::pi * bumpHighCutoff / osRate);
+        const float headHighCoefficient = 1.0f - std::exp(
+            -2.0f * juce::MathConstants<float>::pi * headHighCutoff / osRate);
+        const float bumpAmount = 0.025f + tapeCharacter * 0.075f;
+        const float headLossAmount = 0.015f + tapeCharacter * 0.12f;
 
         // The magnetic domain responds more slowly to sustained changes, but
         // accelerates on steep input slopes to retain pick/drum transients.
@@ -136,6 +173,10 @@ void AnalogTapeAudioProcessor::processBlock(
             float& toneState = toneMemory[ch];
             float& magneticState = magnetization[ch];
             float& previousInput = previousTapeInput[ch];
+            float& headLow = headLowMemory[ch];
+            float& bumpLow = headBumpLowMemory[ch];
+            float& bumpHigh = headBumpHighMemory[ch];
+            float& headHigh = headHighMemory[ch];
 
             const float input = data[i];
             const float inputSlope = std::abs(input - previousInput);
@@ -155,7 +196,20 @@ void AnalogTapeAudioProcessor::processBlock(
             // This retains the even-harmonic asymmetry without adding DC at silence.
             const float saturated = (magneticState - biasReference) * outputScale;
 
-            toneState += toneCoefficient * (saturated - toneState);
+            // Low-frequency head bump is a broad band-pass formed from two
+            // low-pass states; its level follows Tape Character.
+            headLow += headLowCoefficient * (saturated - headLow);
+            bumpLow += bumpLowCoefficient * (saturated - bumpLow);
+            bumpHigh += bumpHighCoefficient * (saturated - bumpHigh);
+            const float lowBumpBand = bumpHigh - bumpLow;
+            const float withHeadBump = saturated + lowBumpBand * bumpAmount;
+
+            // Playback-head loss is a gentle one-pole high-frequency roll-off.
+            headHigh += headHighCoefficient * (withHeadBump - headHigh);
+            const float headResponse = withHeadBump
+                - (withHeadBump - headHigh) * headLossAmount;
+
+            toneState += toneCoefficient * (headResponse - toneState);
             data[i] = toneState;
         }
     }
