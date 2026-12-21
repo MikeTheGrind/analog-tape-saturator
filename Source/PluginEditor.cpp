@@ -461,7 +461,7 @@ void AnalogTapeAudioProcessorEditor::paint(juce::Graphics& g)
 
     const auto meter = [&g](int x,int y,const juce::String& label,float value)
     {
-        const int w=194; g.setColour(secondary); g.setFont(juce::Font(9.0f,juce::Font::bold));
+        const int w=104; g.setColour(secondary); g.setFont(juce::Font(9.0f,juce::Font::bold));
         g.drawText(label,x,y,w,13,juce::Justification::centredLeft);
         g.setColour(juce::Colour(0xff303b40)); g.fillRoundedRectangle((float)x,(float)y+18.0f,(float)w,9.0f,4.0f);
         g.setColour(accent); g.fillRoundedRectangle((float)x,(float)y+18.0f,(float)w*juce::jlimit(0.0f,1.0f,value),9.0f,4.0f);
