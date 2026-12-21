@@ -239,7 +239,7 @@ void AnalogTapeAudioProcessor::processBlock(
             // stereo movement coherent and avoids image wandering.
             const float wowDepthMs = wowAmount * modeScale * 1.35f;
             const float flutterDepthMs = flutterAmount * modeScale * 0.18f;
-            const float wowDelay = 3.0f + wowDepthMs * 0.001f * osRate
+            const float wowDelay = 3.0f * 0.001f * osRate + wowDepthMs * 0.001f * osRate
                 * (0.5f + 0.5f * std::sin(static_cast<float>(wowPhase)));
             const float flutterDelay = flutterDepthMs * 0.001f * osRate
                 * std::sin(static_cast<float>(flutterPhase));
@@ -260,7 +260,6 @@ void AnalogTapeAudioProcessor::processBlock(
             const float delayedB = modulationDelayBuffer.getSample(ch, readIndexB);
             data[i] = delayedA + fraction * (delayedB - delayedA);
         }
-    }
 
         wowPhase += juce::MathConstants<double>::twoPi * 0.65 / osRate;
         flutterPhase += juce::MathConstants<double>::twoPi * 8.0 / osRate;
