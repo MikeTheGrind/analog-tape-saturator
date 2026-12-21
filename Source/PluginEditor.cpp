@@ -9,6 +9,65 @@ namespace
     const juce::Colour primary    { 0xfff1f3f2 };
     const juce::Colour secondary  { 0xff9aa7ad };
 
+
+    class PremiumTapeLookAndFeel final : public juce::LookAndFeel_V4
+    {
+    public:
+        void drawLinearSlider(juce::Graphics& g, int x, int y, int w, int h, float pos,
+            float, float, const juce::Slider::SliderStyle, juce::Slider&) override
+        {
+            const float cy = y + h * 0.5f, left = x + 2.0f, right = x + w - 2.0f;
+            juce::Rectangle<float> track(left, cy - 3.5f, right-left, 7.0f);
+            g.setColour(juce::Colour(0xff080b0d)); g.fillRoundedRectangle(track, 3.5f);
+            g.setColour(juce::Colour(0xff59636a)); g.drawRoundedRectangle(track, 3.5f, 0.8f);
+            auto active = track.withWidth(juce::jlimit(0.0f, track.getWidth(), pos-left));
+            g.setGradientFill(juce::ColourGradient(juce::Colour(0xffffd18b), active.getX(), active.getY(),
+                juce::Colour(0xffb87532), active.getX(), active.getBottom(), false));
+            g.fillRoundedRectangle(active, 3.5f);
+            const float tx = juce::jlimit(left, right, pos);
+            g.setColour(juce::Colour(0xff080a0b)); g.fillEllipse(tx-9, cy-9, 18, 18);
+            g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff4f0e8), tx-5, cy-7,
+                juce::Colour(0xff777b7b), tx+5, cy+7, false));
+            g.fillEllipse(tx-6.5f, cy-6.5f, 13, 13);
+            g.setColour(juce::Colour(0xffffd59b)); g.drawEllipse(tx-6.5f, cy-6.5f, 13, 13, 0.8f);
+        }
+        void drawComboBox(juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox&) override
+        {
+            juce::Rectangle<float> r(0.5f, 0.5f, w-1.0f, h-1.0f);
+            g.setGradientFill(juce::ColourGradient(juce::Colour(0xff293034), r.getX(), r.getY(),
+                juce::Colour(0xff101518), r.getX(), r.getBottom(), false));
+            g.fillRoundedRectangle(r, 5); g.setColour(juce::Colour(0xff687177));
+            g.drawRoundedRectangle(r, 5, 1);
+            juce::Path a; const float cx=w-16.0f, cy=h*0.5f;
+            a.startNewSubPath(cx-4,cy-2); a.lineTo(cx+4,cy-2); a.lineTo(cx,cy+3); a.closeSubPath();
+            g.setColour(juce::Colour(0xffe0ad62)); g.fillPath(a);
+        }
+    };
+    PremiumTapeLookAndFeel premiumTapeLookAndFeel;
+
+    void drawAnalogVu(juce::Graphics& g, juce::Rectangle<float> area, float level, const juce::String& title)
+    {
+        g.setColour(juce::Colour(0xff080a0b)); g.fillRoundedRectangle(area, 5);
+        auto face=area.reduced(2.5f);
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xffffe2ad), face.getX(), face.getY(),
+            juce::Colour(0xffb57942), face.getX(), face.getBottom(), false));
+        g.fillRoundedRectangle(face, 4);
+        juce::Point<float> centre(area.getCentreX(), area.getBottom()-5.0f);
+        const float radius=juce::jmin(area.getWidth()*0.43f, area.getHeight()*0.92f);
+        for(int i=0;i<=10;++i) {
+            float a=juce::degreesToRadians(-150.0f+i*12.0f);
+            g.setColour(i>=8 ? juce::Colour(0xffa53a25) : juce::Colour(0xff3d2818));
+            g.drawLine(centre.x+std::cos(a)*(radius-7),centre.y+std::sin(a)*(radius-7),
+                       centre.x+std::cos(a)*(radius-2),centre.y+std::sin(a)*(radius-2),1.0f);
+        }
+        float a=juce::degreesToRadians(-150.0f+juce::jlimit(0.0f,1.0f,level)*120.0f);
+        g.setColour(juce::Colour(0xff26180f));
+        g.drawLine(centre.x,centre.y,centre.x+std::cos(a)*(radius-8),
+                   centre.y+std::sin(a)*(radius-8),2.0f);
+        g.fillEllipse(centre.x-2.5f,centre.y-2.5f,5,5);
+        g.setFont(juce::Font(8.5f,juce::Font::bold)); g.drawText(title,area.getX()+3,area.getY()+2,area.getWidth()-6,12,juce::Justification::centred);
+    }
+
     struct TapePreset
     {
         const char* name;
@@ -92,6 +151,7 @@ AnalogTapeAudioProcessorEditor::AnalogTapeAudioProcessorEditor(
     : AudioProcessorEditor(&processor), audioProcessor(processor)
 {
     setSize(760, 1210);
+    setLookAndFeel(&premiumTapeLookAndFeel);
     startTimerHz(30);
 
     setupSlider(driveSlider, driveLabel, "DRIVE");
@@ -129,6 +189,7 @@ AnalogTapeAudioProcessorEditor::AnalogTapeAudioProcessorEditor(
 
     for (auto* box : { &instrumentBox, &presetBox })
     {
+        box->setLookAndFeel(&premiumTapeLookAndFeel);
         box->setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff141a1d));
         box->setColour(juce::ComboBox::textColourId, primary);
         box->setColour(juce::ComboBox::outlineColourId, panelEdge);
@@ -195,6 +256,7 @@ void AnalogTapeAudioProcessorEditor::setupTapeSpeedSelector()
     tapeSpeedLabel.setColour(juce::Label::textColourId, secondary);
     tapeSpeedLabel.setFont(juce::Font(11.0f, juce::Font::bold));
 
+    tapeSpeedBox.setLookAndFeel(&premiumTapeLookAndFeel);
     tapeSpeedBox.addItemList({ "7.5 IPS", "15 IPS", "30 IPS" }, 1);
     tapeSpeedBox.setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff141a1d));
     tapeSpeedBox.setColour(juce::ComboBox::textColourId, primary);
@@ -220,6 +282,7 @@ void AnalogTapeAudioProcessorEditor::setupMotionControls()
     motionModeLabel.setColour(juce::Label::textColourId, secondary);
     motionModeLabel.setFont(juce::Font(11.0f, juce::Font::bold));
 
+    motionModeBox.setLookAndFeel(&premiumTapeLookAndFeel);
     motionModeBox.addItemList({ "Subtle", "Vintage" }, 1);
     motionModeBox.setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff141a1d));
     motionModeBox.setColour(juce::ComboBox::textColourId, primary);
@@ -248,6 +311,7 @@ void AnalogTapeAudioProcessorEditor::setupOutputControls()
     };
     const auto styleBox = [](juce::ComboBox& box)
     {
+        box.setLookAndFeel(&premiumTapeLookAndFeel);
         box.setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff141a1d));
         box.setColour(juce::ComboBox::textColourId, primary);
         box.setColour(juce::ComboBox::outlineColourId, panelEdge);
@@ -301,6 +365,7 @@ void AnalogTapeAudioProcessorEditor::setupSlider(
     addAndMakeVisible(slider);
     addAndMakeVisible(label);
 
+    slider.setLookAndFeel(&premiumTapeLookAndFeel);
     slider.setSliderStyle(juce::Slider::LinearHorizontal);
     slider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 58, 26);
     slider.setNumDecimalPlacesToDisplay(0);
@@ -355,7 +420,11 @@ void AnalogTapeAudioProcessorEditor::paint(juce::Graphics& g)
     g.fillAll(background);
     const auto bounds = getLocalBounds().toFloat();
     g.setColour(panelEdge); g.fillRoundedRectangle(bounds.reduced(10.0f), 16.0f);
-    g.setColour(panel); g.fillRoundedRectangle(bounds.reduced(11.5f), 15.0f);
+    g.setGradientFill(juce::ColourGradient(juce::Colour(0xff283034),0.0f,0.0f,
+        juce::Colour(0xff101518),0.0f,(float)getHeight(),false));
+    g.fillRoundedRectangle(bounds.reduced(11.5f), 15.0f);
+    g.setColour(juce::Colour(0xff778087).withAlpha(0.22f));
+    g.drawRoundedRectangle(bounds.reduced(13.0f),13.0f,1.0f);
 
     // Restrained tape-machine identity: twin reel hubs and a warm signal accent.
     g.setColour(juce::Colour(0xff263238));
@@ -375,7 +444,9 @@ void AnalogTapeAudioProcessorEditor::paint(juce::Graphics& g)
 
     const auto section = [&g](juce::Rectangle<float> r, const juce::String& name)
     {
-        g.setColour(juce::Colour(0xff171e21)); g.fillRoundedRectangle(r, 9.0f);
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xff293034),r.getX(),r.getY(),
+            juce::Colour(0xff121719),r.getX(),r.getBottom(),false));
+        g.fillRoundedRectangle(r, 9.0f);
         g.setColour(panelEdge); g.drawRoundedRectangle(r, 9.0f, 1.0f);
         g.setColour(accent); g.setFont(juce::Font(10.0f, juce::Font::bold));
         g.drawText(name, r.getX()+16.0f, r.getY()+8.0f, r.getWidth()-32.0f, 16.0f, juce::Justification::centredLeft);
@@ -395,9 +466,11 @@ void AnalogTapeAudioProcessorEditor::paint(juce::Graphics& g)
         g.setColour(juce::Colour(0xff303b40)); g.fillRoundedRectangle((float)x,(float)y+18.0f,(float)w,9.0f,4.0f);
         g.setColour(accent); g.fillRoundedRectangle((float)x,(float)y+18.0f,(float)w*juce::jlimit(0.0f,1.0f,value),9.0f,4.0f);
     };
-    meter(44,142,"INPUT PEAK",meterInput);
-    meter(270,142,"OUTPUT PEAK",meterOutput);
-    meter(496,142,"TAPE NOISE",meterNoise);
+    drawAnalogVu(g, {42.0f,122.0f,138.0f,61.0f}, meterInput, "INPUT VU");
+    drawAnalogVu(g, {190.0f,122.0f,138.0f,61.0f}, meterOutput, "OUTPUT VU");
+    meter(356,137,"INPUT LED",meterInput);
+    meter(476,137,"OUTPUT LED",meterOutput);
+    meter(596,137,"NOISE LED",meterNoise);
     g.setColour(secondary); g.setFont(juce::Font(9.0f));
     g.drawText("AUTO GAIN",48,1090,90,14,juce::Justification::centredLeft);
     g.setColour(accent); g.setFont(juce::Font(12.0f,juce::Font::bold));
